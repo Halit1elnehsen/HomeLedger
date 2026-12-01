@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
   if (allowed) headers["Access-Control-Allow-Origin"] = origin;
   headers["Access-Control-Allow-Headers"] =
     "authorization, apikey, content-type, x-client-info";
-  headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, OPTIONS";
+  headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS";
   const json = (data: unknown, status = 200) =>
     new Response(JSON.stringify(data), {
       status,
@@ -86,7 +86,7 @@ Deno.serve(async (req: Request) => {
     return new Response(null, { status: allowed ? 204 : 403, headers });
   if (origin && !allowed)
     return json({ message: "Bu kaynaktan erişim desteklenmiyor." }, 403);
-  if (!["GET", "POST", "PUT"].includes(req.method))
+  if (!["GET", "POST", "PUT", "DELETE"].includes(req.method))
     return json({ message: "İşlem desteklenmiyor." }, 405);
   let uploaded: string | null = null;
   try {
@@ -105,6 +105,32 @@ Deno.serve(async (req: Request) => {
       throw new RequestError("Oturumun sona erdi. Tekrar giriş yap.", 401);
     const idText = new URL(req.url).searchParams.get("expenseId");
     const id = idText && /^\d+$/.test(idText) ? Number(idText) : null;
+    if (req.method === "DELETE") {
+      // With expenseId: delete one expense and its photo. Without: delete the account.
+      const removal = id
+        ? await user.rpc("softhome_delete_expense", { expense_id: id })
+        : await user.rpc("softhome_delete_account");
+      if (removal.error)
+        throw new RequestError(
+          /^[24]/.test(removal.error.code || "")
+            ? removal.error.message
+            : "İşlem tamamlanamadı. Tekrar dene.",
+          removal.error.code === "42501" ? 403 : 400,
+        );
+      const files: string[] = (
+        id ? [removal.data?.path] : removal.data?.paths || []
+      ).filter((p: unknown): p is string => typeof p === "string");
+      if (files.length) await admin.storage.from(bucket).remove(files);
+      if (!id) {
+        const gone = await admin.auth.admin.deleteUser(checked.data.user.id);
+        if (gone.error)
+          throw new RequestError(
+            "Hesap silme tamamlanamadı. Lütfen tekrar dene.",
+            503,
+          );
+      }
+      return new Response(null, { status: 204, headers });
+    }
     if (req.method === "GET") {
       if (!id) throw new RequestError("Fatura seç.");
       const { data, error } = await user.rpc("softhome_receipt_info", {

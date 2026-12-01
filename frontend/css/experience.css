@@ -531,3 +531,23 @@ html[data-theme="dark"] {
   width: 32px;
   height: 32px;
 }
+
+/* Destructive actions: deleting an expense or the account. */
+.danger-button {
+  color: #b3261e;
+  border-color: color-mix(in srgb, #b3261e 45%, transparent);
+}
+.button-primary.danger-button {
+  background: #b3261e;
+  border-color: #b3261e;
+  color: #fff;
+}
+.danger-row strong,
+.danger-row .settings-icon {
+  color: #b3261e;
+}
+:root[data-theme="dark"] .danger-button:not(.button-primary),
+:root[data-theme="dark"] .danger-row strong,
+:root[data-theme="dark"] .danger-row .settings-icon {
+  color: #f2b8b5;
+}

@@ -1,3 +1,9 @@
+Sonraki sürüm (yayımlanmadı)
+
+- Harcamayı ekleyen kişi veya ev yöneticisi harcamayı düzenleyebilir ve silebilir; fatura fotoğrafı da silinir.
+- Profilden uygulama içi hesap silme eklendi (Google Play gereksinimi).
+- WebView yalnızca uygulamanın kendi kaynağını açar, dış bağlantılar sistem tarayıcısında açılır; içerik güvenlik politikası eklendi.
+
 SoftHome 1.4.1
 
 - Standart release imzasında v1/v2/v3 desteği etkinleştirildi.

@@ -94,7 +94,8 @@ let month = new Date().toISOString().slice(0, 7),
   lastFocus,
   workspaceRequest = 0,
   refreshPromise = null,
-  setupBusy = false;
+  setupBusy = false,
+  editingExpenseId = null;
 const getMember = (id) =>
   data.members.find((m) => m.id === id) || {
     id,
@@ -308,7 +309,7 @@ function profile() {
   const founder = data.members.find(
     (m) => m.serverId === data.household.ownerId,
   );
-  return `<div class="profile-heading"><p class="greeting">KENDİ HESABIN, ORTAK EVİN</p><h1>Profilim ve ayarlar</h1><p class="page-subtitle">Hesabın ve evine ait tüm ayarlar.</p></div><div class="profile-grid"><section class="account-card"><span class="avatar avatar-me profile-avatar">${escapeHTML(me.name.charAt(0))}</span><h2>${escapeHTML(me.name)}</h2><p class="account-email">${escapeHTML(data.email)}</p><span class="verified-account">${icon("shield")}E-posta doğrulandı</span><dl class="account-facts"><div><dt>Ev</dt><dd>${escapeHTML(data.household.name)}</dd></div><div><dt>Rolün</dt><dd>${escapeHTML(me.role)}</dd></div><div><dt>Evi kuran</dt><dd>${escapeHTML(founder?.name || "Ev yöneticisi")}</dd></div></dl></section><section class="profile-settings"><h2>Ayarlar</h2>${owner ? `<button class="settings-row" data-action="house-settings"><span class="settings-icon">${icon("building")}</span><span><strong>Ev ayarları</strong><small>Ev adı ve aylık bütçe</small></span>${icon("arrow")}</button><button class="settings-row" data-action="house"><span class="settings-icon">${icon("users")}</span><span><strong>Ev arkadaşlarını davet et</strong><small>Katılım kodunu oluştur ve paylaş</small></span>${icon("arrow")}</button>` : `<div class="settings-note">${icon("building")}Ev adı ve bütçe, ev yöneticin tarafından düzenlenir.</div>`}<button class="settings-row" data-action="theme"><span class="settings-icon">${icon(data.theme === "dark" ? "sun" : "moon")}</span><span><strong>Görünüm</strong><small>${data.theme === "dark" ? "Koyu görünüm açık" : "Açık görünüm açık"}</small></span>${icon("arrow")}</button><button class="settings-row" data-action="help"><span class="settings-icon">${icon("help")}</span><span><strong>Nasıl çalışır?</strong><small>Harcamalar ve ödeme kayıtları</small></span>${icon("arrow")}</button><button class="settings-row logout-row" data-action="logout"><span class="settings-icon">${icon("lock")}</span><span><strong>Çıkış yap</strong><small>${escapeHTML(data.email)}</small></span>${icon("arrow")}</button></section></div>`;
+  return `<div class="profile-heading"><p class="greeting">KENDİ HESABIN, ORTAK EVİN</p><h1>Profilim ve ayarlar</h1><p class="page-subtitle">Hesabın ve evine ait tüm ayarlar.</p></div><div class="profile-grid"><section class="account-card"><span class="avatar avatar-me profile-avatar">${escapeHTML(me.name.charAt(0))}</span><h2>${escapeHTML(me.name)}</h2><p class="account-email">${escapeHTML(data.email)}</p><span class="verified-account">${icon("shield")}E-posta doğrulandı</span><dl class="account-facts"><div><dt>Ev</dt><dd>${escapeHTML(data.household.name)}</dd></div><div><dt>Rolün</dt><dd>${escapeHTML(me.role)}</dd></div><div><dt>Evi kuran</dt><dd>${escapeHTML(founder?.name || "Ev yöneticisi")}</dd></div></dl></section><section class="profile-settings"><h2>Ayarlar</h2>${owner ? `<button class="settings-row" data-action="house-settings"><span class="settings-icon">${icon("building")}</span><span><strong>Ev ayarları</strong><small>Ev adı ve aylık bütçe</small></span>${icon("arrow")}</button><button class="settings-row" data-action="house"><span class="settings-icon">${icon("users")}</span><span><strong>Ev arkadaşlarını davet et</strong><small>Katılım kodunu oluştur ve paylaş</small></span>${icon("arrow")}</button>` : `<div class="settings-note">${icon("building")}Ev adı ve bütçe, ev yöneticin tarafından düzenlenir.</div>`}<button class="settings-row" data-action="theme"><span class="settings-icon">${icon(data.theme === "dark" ? "sun" : "moon")}</span><span><strong>Görünüm</strong><small>${data.theme === "dark" ? "Koyu görünüm açık" : "Açık görünüm açık"}</small></span>${icon("arrow")}</button><button class="settings-row" data-action="help"><span class="settings-icon">${icon("help")}</span><span><strong>Nasıl çalışır?</strong><small>Harcamalar ve ödeme kayıtları</small></span>${icon("arrow")}</button><button class="settings-row danger-row" data-action="delete-account"><span class="settings-icon">${icon("x")}</span><span><strong>Hesabımı sil</strong><small>Hesabını ve kişisel verilerini kalıcı olarak sil</small></span>${icon("arrow")}</button><button class="settings-row logout-row" data-action="logout"><span class="settings-icon">${icon("lock")}</span><span><strong>Çıkış yap</strong><small>${escapeHTML(data.email)}</small></span>${icon("arrow")}</button></section></div>`;
 }
 function openHouseSettings() {
   if (data.household.ownerId !== data.meId) return;
@@ -384,9 +385,15 @@ function updateSplit() {
 function $$(selector) {
   return [...document.querySelectorAll(selector)];
 }
-function openExpense() {
+const canManageExpense = (e) =>
+  e.createdBy === data.meId || data.household?.ownerId === data.meId;
+const centsToInput = (cents) => (cents / 100).toFixed(2).replace(".", ",");
+function openExpense(editing = null) {
   const form = $("#expense-form");
   form.reset();
+  editingExpenseId = editing ? editing.id : null;
+  $("#expense-title").textContent = editing ? "Harcamayı düzenle" : "Harcama ekle";
+  $(".receipt-field").hidden = Boolean(editing);
   $("#expense-category").innerHTML = categories
     .map((c) => `<option value="${c.id}">${c.name}</option>`)
     .join("");
@@ -408,6 +415,19 @@ function openExpense() {
       ? new Date().toISOString().slice(0, 10)
       : month + "-01";
   clearReceipt();
+  if (editing) {
+    $("#expense-name").value = editing.name;
+    $("#expense-amount").value = centsToInput(editing.cents);
+    $("#expense-category").value = editing.category;
+    $("#expense-payer").value = editing.payer;
+    $("#expense-date").value = editing.date;
+    $$("#split-members input").forEach(
+      (box) => (box.checked = editing.split.includes(box.value)),
+    );
+  }
+  $("#expense-submit-label").textContent = editing
+    ? "Değişiklikleri kaydet"
+    : "Harcamayı kaydet";
   $("#error-summary").hidden = true;
   $$(".field-error").forEach((e) => (e.textContent = ""));
   $$("[aria-invalid]").forEach((e) => e.removeAttribute("aria-invalid"));
@@ -429,7 +449,7 @@ async function expenseDetail(id) {
   const cat = categories.find((c) => c.id === e.category);
   info(
     e.name,
-    `<div class="detail-value">${money(e.cents)}</div><div class="detail-rows"><div><span>Kategori</span><strong>${cat?.name || "Diğer"}</strong></div><div><span>Tarih</span><strong>${dateName(e.date)} ${e.date.slice(0, 4)}</strong></div><div><span>Ödeyen</span><strong>${escapeHTML(getMember(e.payer).name)}</strong></div><div><span>Paylaşanlar</span><strong>${e.split.map((id) => escapeHTML(getMember(id).name)).join(", ")}</strong></div><div><span>Kişi başı pay</span><strong>≈ ${money(Math.round(e.cents / e.split.length))}</strong></div></div><div class="saved-receipt">${receiptUrl ? `<h3>Fatura / fiş fotoğrafı</h3><a href="${escapeHTML(receiptUrl)}" target="_blank" rel="noopener"><img src="${escapeHTML(receiptUrl)}" alt="${escapeHTML(e.name)} harcamasının faturası"><span>Tam boy görüntüle</span></a>` : '<p class="section-note">Bu harcamaya fotoğraf eklenmemiş.</p>'}</div><div class="dialog-actions"><button class="button button-primary" data-close>Tamam</button></div>`,
+    `<div class="detail-value">${money(e.cents)}</div><div class="detail-rows"><div><span>Kategori</span><strong>${cat?.name || "Diğer"}</strong></div><div><span>Tarih</span><strong>${dateName(e.date)} ${e.date.slice(0, 4)}</strong></div><div><span>Ödeyen</span><strong>${escapeHTML(getMember(e.payer).name)}</strong></div><div><span>Paylaşanlar</span><strong>${e.split.map((id) => escapeHTML(getMember(id).name)).join(", ")}</strong></div><div><span>Kişi başı pay</span><strong>≈ ${money(Math.round(e.cents / e.split.length))}</strong></div></div><div class="saved-receipt">${receiptUrl ? `<h3>Fatura / fiş fotoğrafı</h3><a href="${escapeHTML(receiptUrl)}" target="_blank" rel="noopener"><img src="${escapeHTML(receiptUrl)}" alt="${escapeHTML(e.name)} harcamasının faturası"><span>Tam boy görüntüle</span></a>` : '<p class="section-note">Bu harcamaya fotoğraf eklenmemiş.</p>'}</div><div class="dialog-actions">${canManageExpense(e) ? `<button class="button button-secondary" data-edit-expense="${escapeHTML(e.id)}">Düzenle</button><button class="button button-secondary danger-button" data-delete-expense="${escapeHTML(e.id)}">Sil</button>` : ""}<button class="button button-primary" data-close>Tamam</button></div>`,
   );
 }
 document.addEventListener("click", async (event) => {
@@ -441,6 +461,70 @@ document.addEventListener("click", async (event) => {
   const close = event.target.closest("[data-close]");
   if (close) {
     closeDialog(close.closest("dialog"));
+    return;
+  }
+  const editButton = event.target.closest("[data-edit-expense]");
+  if (editButton) {
+    const e = data.expenses.find(
+      (x) => String(x.id) === editButton.dataset.editExpense,
+    );
+    if (!e || !canManageExpense(e)) return;
+    if (
+      !data.members.some((m) => m.id === e.payer) ||
+      e.split.some((id) => !data.members.some((m) => m.id === id))
+    ) {
+      showToast(
+        "Evden ayrılan biri bu harcamada yer alıyor. Harcamayı silip yeniden ekleyebilirsin.",
+      );
+      return;
+    }
+    closeDialog($("#info-dialog"));
+    openExpense(e);
+    return;
+  }
+  const deleteButton = event.target.closest("[data-delete-expense]");
+  if (deleteButton) {
+    const e = data.expenses.find(
+      (x) => String(x.id) === deleteButton.dataset.deleteExpense,
+    );
+    if (!e || !canManageExpense(e)) return;
+    info(
+      "Harcama silinsin mi?",
+      `<div class="info-body"><p><strong>${escapeHTML(e.name)}</strong> (${money(e.cents)}) harcaması ve varsa fatura fotoğrafı kalıcı olarak silinir. Bakiyeler yeniden hesaplanır ve ev arkadaşların bilgilendirilir.</p><div class="dialog-actions"><button class="button button-secondary" data-close>Vazgeç</button><button class="button button-primary danger-button" data-confirm-delete="${escapeHTML(e.id)}">Evet, sil</button></div></div>`,
+    );
+    return;
+  }
+  const confirmDelete = event.target.closest("[data-confirm-delete]");
+  if (confirmDelete) {
+    confirmDelete.disabled = true;
+    try {
+      await api("/api/workspace/expenses/" + confirmDelete.dataset.confirmDelete, {
+        method: "DELETE",
+      });
+      closeDialog($("#info-dialog"));
+      await loadWorkspace();
+      showToast("Harcama silindi. Bakiyeler güncellendi.");
+    } catch (error) {
+      confirmDelete.disabled = false;
+      showToast(error.message);
+    }
+    return;
+  }
+  const confirmAccount = event.target.closest("[data-confirm-account-delete]");
+  if (confirmAccount) {
+    confirmAccount.disabled = true;
+    try {
+      await api("/api/account", { method: "DELETE" });
+      closeDialog($("#info-dialog"));
+      data = { members: [], expenses: [], payments: [], household: null, theme: data.theme };
+      clearReceipt();
+      showAuth();
+      await loadCsrf();
+      showToast("Hesabın ve kişisel verilerin silindi.");
+    } catch (error) {
+      confirmAccount.disabled = false;
+      showToast(error.message);
+    }
     return;
   }
   const detail = event.target.closest("[data-detail]");
@@ -516,6 +600,14 @@ document.addEventListener("click", async (event) => {
     } catch (e) {
       showToast(e.message);
     }
+    return;
+  }
+  if (action === "delete-account") {
+    const owner = data.household.ownerId === data.meId;
+    info(
+      "Hesabını sil",
+      `<div class="info-body"><p>Hesabın, e-posta adresin ve oturumların <strong>kalıcı olarak silinir</strong>; bu işlem geri alınamaz.</p><p>${data.members.length > 1 ? `Ev arkadaşların evi kullanmaya devam eder${owner ? "; ev yöneticiliği sıradaki üyeye geçer" : ""}. Eklediğin harcamalar, bakiyeleri bozulmasın diye “Eski ev arkadaşı” adıyla kalır.` : "Evde başka kimse olmadığı için evin tüm harcamaları, ödemeleri ve fatura fotoğrafları da silinir."}</p><div class="dialog-actions"><button class="button button-secondary" data-close>Vazgeç</button><button class="button button-primary danger-button" data-confirm-account-delete>Hesabımı kalıcı olarak sil</button></div></div>`,
+    );
     return;
   }
   if (action === "theme") {
@@ -598,33 +690,44 @@ $("#expense-form").addEventListener("submit", async (event) => {
   button.disabled = true;
   button.textContent = "Kaydediliyor…";
   try {
-    const body = new FormData();
-    body.append(
-      "payload",
-      JSON.stringify({
-        name,
-        cents,
-        category: String(form.get("category")),
-        payerId: getMember(String(form.get("payer"))).serverId,
-        date,
-        participantIds: split.map((id) => getMember(id).serverId),
-      }),
-    );
-    const file = $("#expense-receipt").files[0];
-    if (file) body.append("receipt", file);
-    await api("/api/workspace/expenses", { method: "POST", body });
+    const payload = {
+      name,
+      cents,
+      category: String(form.get("category")),
+      payerId: getMember(String(form.get("payer"))).serverId,
+      date,
+      participantIds: split.map((id) => getMember(id).serverId),
+    };
+    if (editingExpenseId !== null) {
+      await api("/api/workspace/expenses/" + editingExpenseId, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+    } else {
+      const body = new FormData();
+      body.append("payload", JSON.stringify(payload));
+      const file = $("#expense-receipt").files[0];
+      if (file) body.append("receipt", file);
+      await api("/api/workspace/expenses", { method: "POST", body });
+    }
+    const wasEdit = editingExpenseId !== null;
+    editingExpenseId = null;
     month = date.slice(0, 7);
     closeDialog($("#expense-dialog"));
     clearReceipt();
     await loadWorkspace();
-    showToast("Harcama ve fatura kaydedildi. Herkesin payı güncellendi.");
+    showToast(
+      wasEdit
+        ? "Harcama güncellendi. Herkesin payı yeniden hesaplandı."
+        : "Harcama kaydedildi. Herkesin payı güncellendi.",
+    );
   } catch (e) {
     $("#error-summary").textContent = e.message;
     $("#error-summary").hidden = false;
     $("#error-summary").focus();
   } finally {
     button.disabled = false;
-    button.innerHTML = icon("check") + "Harcamayı kaydet";
+    button.innerHTML = `${icon("check")}<span id="expense-submit-label">${editingExpenseId !== null ? "Değişiklikleri kaydet" : "Harcamayı kaydet"}</span>`;
   }
 });
 document.addEventListener("click", (event) => {

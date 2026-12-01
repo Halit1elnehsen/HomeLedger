@@ -9,6 +9,7 @@ import android.os.Build;
 import android.webkit.JavascriptInterface;
 import androidx.core.view.WindowInsetsControllerCompat;
 import android.content.ClipData;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -89,6 +90,19 @@ public class MainActivity extends AppCompatActivity {
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return assetLoader.shouldInterceptRequest(request.getUrl());
             }
+
+            // The native bridge must never be reachable from foreign pages: anything outside
+            // the app's own origin opens in the system browser instead of this WebView.
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri target = request.getUrl();
+                if (isTrustedOrigin(target)) return false;
+                if ("https".equals(target.getScheme())) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, target)); }
+                    catch (ActivityNotFoundException ignored) { }
+                }
+                return true;
+            }
         });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -129,6 +143,16 @@ public class MainActivity extends AppCompatActivity {
         });
         webView.loadUrl(BuildConfig.SOFT_HOME_URL.isEmpty()
                 ? "https://appassets.androidplatform.net/assets/index.html" : BuildConfig.SOFT_HOME_URL);
+    }
+
+    private boolean isTrustedOrigin(Uri uri) {
+        String scheme = uri.getScheme();
+        if ("blob".equals(scheme) || "data".equals(scheme)) return true; // receipt previews created by the page itself
+        if (!"https".equals(scheme)) return false;
+        String host = uri.getHost();
+        if ("appassets.androidplatform.net".equals(host)) return true;
+        if (BuildConfig.SOFT_HOME_URL.isEmpty()) return false;
+        return host != null && host.equals(Uri.parse(BuildConfig.SOFT_HOME_URL).getHost());
     }
 
     private void applySystemTheme(String theme) {
