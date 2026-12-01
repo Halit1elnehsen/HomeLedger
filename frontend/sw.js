@@ -1,22 +1,75 @@
-const CACHE_NAME = "softhome-real-accounts-v3";
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) =>
+const CACHE_NAME = "softhome-shell-v4";
+const APP_SHELL = [
+  "./index.html",
+  "./manifest.json",
+  "./css/style.css",
+  "./css/accounts.css",
+  "./css/experience.css",
+  "./css/fonts/manrope-latin.woff2",
+  "./css/fonts/manrope-latin-ext.woff2",
+  "./js/appearance.js",
+  "./js/backend-config.js",
+  "./js/supabase-api.js",
+  "./js/app.js",
+  "./js/vendor/supabase.js",
+  "./icons/icon.svg",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/apple-touch-icon.png",
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith("softhome-"))
-            .map((k) => caches.delete(k)),
+            .filter((key) => key.startsWith("softhome-") && key !== CACHE_NAME)
+            .map((key) => caches.delete(key)),
         ),
       )
       .then(() => self.clients.claim()),
-  ),
-);
+  );
+});
+
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-  if (url.pathname.startsWith("/api/")) return;
-  if (event.request.method === "GET" && url.origin === self.location.origin)
-    event.respondWith(fetch(event.request));
+  const request = event.request;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/"))
+    return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).catch(async () => {
+        const cachedPage = await caches.match("./index.html");
+        return cachedPage || Response.error();
+      }),
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        if (response.ok && response.type === "basic") {
+          const copy = response.clone();
+          void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      });
+    }),
+  );
 });

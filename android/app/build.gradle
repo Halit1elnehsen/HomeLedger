@@ -23,8 +23,8 @@ android {
         applicationId "com.softhome.app"
         minSdk 24
         targetSdk 34
-        versionCode 6
-        versionName "1.4.1"
+        versionCode 7
+        versionName "1.5.0"
         def serviceUrl = (project.findProperty('softHomeUrl') ?: '').toString()
         if (serviceUrl && !serviceUrl.startsWith('https://')) {
             throw new GradleException('softHomeUrl must use HTTPS')
@@ -48,7 +48,8 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (hasReleaseSigning) signingConfig signingConfigs.release
         }
         debug {
