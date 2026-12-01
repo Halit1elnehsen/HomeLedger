@@ -1,6 +1,6 @@
 # Android imzası, yedek ve Release
 
-Sürüm `1.4.1` (`versionCode=6`) özel bir RSA 3072 / PKCS12 anahtarıyla imzalanır. Release derlemesi gerekli ayarlar olmadan hata verir; debug imzasına düşmez.
+Sürüm `1.5.0` (`versionCode=7`) özel bir RSA 3072 / PKCS12 anahtarıyla imzalanır. Release derlemesi gerekli ayarlar olmadan hata verir; debug imzasına düşmez.
 
 ## İmza anahtarını koruma
 

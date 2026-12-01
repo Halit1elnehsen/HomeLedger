@@ -1102,7 +1102,7 @@ const authModes = {
   },
   reset: {
     title: "Yeni bir şifre belirle.",
-    description: "Hesabın için en az 12 karakterlik, sana özel bir şifre seç.",
+    description: "Hesabın için en az 8 karakterlik, sana özel bir şifre seç.",
     submit: "Şifremi yenile",
     kicker: "GÜVENLİ BİR BAŞLANGIÇ",
   },
@@ -1136,6 +1136,8 @@ function setAuthMode(mode) {
     reset = mode === "reset" || mode === "reset-code";
   const recovery = !["login", "register"].includes(mode);
   clearAuthErrors();
+  $("#auth-password").minLength = register || reset ? 8 : 0;
+  $("#auth-password-confirm").minLength = register || reset ? 8 : 0;
   $("#register-fields").hidden = !register;
   $("#auth-name").required = register;
   $("#password-hint").hidden = !register && !reset;
@@ -1299,11 +1301,11 @@ $("#auth-form").addEventListener("submit", async (event) => {
     return;
   }
   if (["register", "reset", "reset-code"].includes(mode)) {
-    if (password.value.length < 12 || password.value.length > 128) {
+    if (password.value.length < 8 || password.value.length > 128) {
       authFieldError(
         password,
         "password-error",
-        "Şifren 12–128 karakter arasında olmalı.",
+        "Şifren en az 8 karakter olmalı.",
       );
       return;
     }

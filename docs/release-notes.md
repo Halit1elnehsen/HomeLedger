@@ -1,8 +1,10 @@
-Sonraki sürüm (yayımlanmadı)
+SoftHome 1.5.0
 
-- Harcamayı ekleyen kişi veya ev yöneticisi harcamayı düzenleyebilir ve silebilir; fatura fotoğrafı da silinir.
-- Profilden uygulama içi hesap silme eklendi (Google Play gereksinimi).
-- WebView yalnızca uygulamanın kendi kaynağını açar, dış bağlantılar sistem tarayıcısında açılır; içerik güvenlik politikası eklendi.
+- Harcama kaydını ekleyen kişi veya ev yöneticisi harcamayı düzenleyip silebilir.
+- Profil ekranından hesap silme ve ortak ev kayıtlarını anonimleştirme desteği eklendi.
+- Kayıt ve parola yenilemede en az 8 karakterli parola istenir.
+- PWA uygulama kabuğu ile Manrope yazı tipi çevrimdışı kullanım için yerel olarak saklanır.
+- Android release derlemesinde kod küçültme etkinleştirildi.
 
 SoftHome 1.4.1
 

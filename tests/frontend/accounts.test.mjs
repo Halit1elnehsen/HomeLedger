@@ -361,7 +361,15 @@ test("Recovery sends only the email and registration rejects mismatched password
     d.querySelector("#auth-back").click();
     d.querySelector("#register-tab").click();
     d.querySelector("#auth-name").value = "Ev Arkadaşı";
-    d.querySelector("#auth-password").value = "Long-test-password-2026";
+    assert.match(d.querySelector("#password-hint").textContent, /En az 8 karakter/);
+    d.querySelector("#auth-password").value = "short7";
+    d.querySelector("#auth-password-confirm").value = "short7";
+    d.querySelector("#auth-form").dispatchEvent(
+      new w.Event("submit", { bubbles: true, cancelable: true }),
+    );
+    assert.equal(requests.length, 1);
+    assert.match(d.querySelector("#password-error").textContent, /en az 8 karakter/);
+    d.querySelector("#auth-password").value = "Passw0rd";
     d.querySelector("#auth-password-confirm").value = "different";
     d.querySelector("#auth-form").dispatchEvent(
       new w.Event("submit", { bubbles: true, cancelable: true }),
@@ -373,7 +381,7 @@ test("Recovery sends only the email and registration rejects mismatched password
     );
     assert.match(d.querySelector("#confirm-error").textContent, /eşleşmiyor/);
     assert.equal(d.activeElement.id, "auth-password-confirm");
-    d.querySelector("#auth-password-confirm").value = "Long-test-password-2026";
+    d.querySelector("#auth-password-confirm").value = "Passw0rd";
     d.querySelector("#auth-form").dispatchEvent(
       new w.Event("submit", { bubbles: true, cancelable: true }),
     );

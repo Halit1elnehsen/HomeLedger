@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://stcvyvqejczrlbbbzsxm.supabase.co wss://stcvyvqejczrlbbbzsxm.supabase.co; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://stcvyvqejczrlbbbzsxm.supabase.co wss://stcvyvqejczrlbbbzsxm.supabase.co; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"
     />
     <meta name="theme-color" content="#f4f6f2" />
     <meta
@@ -15,12 +15,6 @@
     <title>SoftHome — Ev hesabı, iç rahatlığı.</title>
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
     <script src="js/appearance.js"></script>
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/accounts.css" />
@@ -309,7 +303,7 @@
               </div>
               <p id="password-error" class="auth-field-error" hidden></p>
               <p class="password-hint" id="password-hint" hidden>
-                En az 12 karakter. Sana özel, güçlü bir şifre belirle.
+                En az 8 karakter kullan. Uzun ve tahmin etmesi zor bir şifre seç.
               </p>
               <p class="auth-field-note" id="caps-lock-hint" hidden>
                 Caps Lock açık.
