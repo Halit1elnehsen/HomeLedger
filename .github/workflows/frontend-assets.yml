@@ -20,6 +20,19 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --prefix frontend
+      - name: Check app shell cache matches Android version
+        run: |
+          python - <<'PYTHON'
+          import pathlib, re
+          gradle = pathlib.Path('android/app/build.gradle').read_text()
+          service_worker = pathlib.Path('frontend/sw.js').read_text()
+          version_code = re.search(r'versionCode\s+(\d+)', gradle).group(1)
+          cache_version = re.search(r'softhome-shell-v(\d+)', service_worker).group(1)
+          if cache_version != version_code:
+              raise SystemExit(
+                  f'App shell cache v{cache_version} must match Android versionCode {version_code}'
+              )
+          PYTHON
       - run: npm run build --prefix frontend
       - name: Check generated Android assets are committed
         run: git diff --exit-code -- frontend android/app/src/main/assets

@@ -1,4 +1,5 @@
-const CACHE_NAME = "softhome-shell-v4";
+// Keep the suffix aligned with android/app/build.gradle's versionCode.
+const CACHE_NAME = "softhome-shell-v7";
 const APP_SHELL = [
   "./index.html",
   "./manifest.json",
