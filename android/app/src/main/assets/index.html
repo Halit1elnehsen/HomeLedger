@@ -3,6 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://stcvyvqejczrlbbbzsxm.supabase.co wss://stcvyvqejczrlbbbzsxm.supabase.co; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"
+    />
     <meta name="theme-color" content="#f4f6f2" />
     <meta
       name="description"
@@ -569,7 +573,7 @@
             >
             <label class="receipt-picker" for="expense-receipt"
               ><span data-icon="receipt"></span><strong>Fotoğraf seç</strong
-              ><span>JPEG, PNG veya WebP · En fazla 5 MB</span></label
+              ><span>JPEG, PNG veya WebP · Büyük fotoğraflar otomatik küçültülür</span></label
             >
             <input
               type="file"
@@ -607,7 +611,8 @@
             <button type="button" class="button button-secondary" data-close>
               Vazgeç</button
             ><button type="submit" class="button button-primary">
-              <span data-icon="check"></span>Harcamayı kaydet
+              <span data-icon="check"></span
+              ><span id="expense-submit-label">Harcamayı kaydet</span>
             </button>
           </div>
         </form>

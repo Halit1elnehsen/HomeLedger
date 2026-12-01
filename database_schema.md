@@ -1,5 +1,7 @@
 # 🗄️ SoftHome - Veritabanı Mimarisi & Şema Dokümantasyonu
 
+> **Not:** Bu belge özgün tasarım taslağıdır. Etkin Supabase şeması `Users`, `Households`, `Expenses`, `ExpenseParticipants`, `Payments`, `HouseholdActivities` ve `NotificationReadStates` tablolarını (PascalCase, `integer` kimlik) kullanır; gerçek tanım için `supabase/migrations/` ve `supabase/bootstrap/` dosyalarına bakın.
+
 Veritabanı Motoru: **PostgreSQL** (ACID uyumlu, hassas finansal veri ve ilişkisel modelleme).
 
 ---

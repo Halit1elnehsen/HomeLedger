@@ -293,6 +293,18 @@
         receipt_mime: null,
       });
     }
+    if (path === "/api/account" && method === "DELETE") {
+      await edge("DELETE");
+      await client.auth.signOut({ scope: "local" }).catch(() => {});
+      return null;
+    }
+    const one = path.match(/^\/api\/workspace\/expenses\/(\d+)$/);
+    if (one && method === "PUT")
+      return rpc("softhome_update_expense", {
+        expense_id: Number(one[1]),
+        payload: body,
+      });
+    if (one && method === "DELETE") return edge("DELETE", undefined, one[1]);
     const receipt = path.match(/^\/api\/workspace\/expenses\/(\d+)\/receipt$/);
     if (receipt && method === "PUT") {
       const upload = new FormData();

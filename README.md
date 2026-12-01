@@ -11,7 +11,8 @@ Ev arkadaşları için özel Android uygulaması. Herkes kendi e-posta hesabıyl
 - E-postaya gelen **6 haneli kodla** kayıt doğrulaması; şifreyle giriş ve kodla şifre kurtarma.
 - Doğrulamadan sonra **ev kur / davet koduyla katıl** seçimi; katılan kişiden ev adı istenmez.
 - **Profilim ve ayarlar:** hesap adı, e-posta, ev rolü; ev yöneticisine özel ad/bütçe ayarları ve profil içinde çıkış.
-- Harcama, kategori, bütçe ve fatura fotoğrafı; kuruş kaybetmeden eşit paylaşım.
+- Harcama, kategori, bütçe ve fatura fotoğrafı; kuruş kaybetmeden eşit paylaşım. Harcamayı ekleyen kişi veya ev yöneticisi harcamayı **düzenleyebilir ve silebilir**.
+- **Uygulama içi hesap silme** (Profilim ve ayarlar); Google Play gereksinimine uygundur.
 - İstek kimliğiyle tekrarlı kaydı önleyen ödeme takibi. Gerçek para transferi yapmaz.
 - Uygulama açıkken **anlık ortak güncelleme**, kalıcı bildirim geçmişi ve kişiye özel okunma durumu.
 - Telefona uygun adaçayı/yeşil arayüz, basılma derinliği olan düğmeler, açık/koyu tema ve arama.
@@ -31,6 +32,8 @@ cd android
 ```
 
 Java 17 ve Android SDK 34 gerekir. Paket `android/app/build/outputs/apk/debug/app-debug.apk` konumunda oluşur. `softHomeUrl` verilmezse paketli Supabase sürümü açılır. SMTP parolası ve Supabase sunucu anahtarı APK'ya konmaz.
+
+İnceleme notları ve yol haritası: [docs/product-review.md](docs/product-review.md).
 
 ## Testler
 
