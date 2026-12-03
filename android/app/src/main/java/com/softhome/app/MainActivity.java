@@ -83,7 +83,8 @@ public class MainActivity extends AppCompatActivity {
         webSettings.setAllowFileAccess(false);
         webSettings.setAllowContentAccess(true);
         webSettings.setMediaPlaybackRequiresUserGesture(false);
-        webSettings.setLoadWithOverviewMode(true);
+        // The page has a responsive viewport; don't shrink wide content to fit the screen.
+        webSettings.setLoadWithOverviewMode(false);
         webSettings.setUseWideViewPort(true);
         webView.setWebViewClient(new WebViewClientCompat() {
             @Override
