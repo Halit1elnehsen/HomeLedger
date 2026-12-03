@@ -43,7 +43,9 @@ const paths = {
   "chevron-down": "m6 9 6 6 6-6",
 };
 const icon = (name) =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true">${(paths[name] || paths.home)
+  name === "home-logo"
+    ? '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#f3a153"/><path d="M22 49 50 25l28 24v27H22z" fill="#fff7ec"/><path d="M22 49 50 25l28 24" fill="none" stroke="#382319" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 53c-11-11-22 4 0 18 22-14 11-29 0-18" fill="#c95726"/></svg>'
+    : `<svg viewBox="0 0 24 24" aria-hidden="true">${(paths[name] || paths.home)
     .split("|")
     .map((d) => `<path d="${d}"/>`)
     .join("")}</svg>`;
@@ -648,8 +650,8 @@ document.addEventListener("click", async (event) => {
   }
   if (action === "help")
     info(
-      "SoftHome nasıl çalışır?",
-      `<div class="info-body"><p><strong>1. Harcamayı ekle.</strong> Tutarı, ödeyen kişiyi ve paylaşıma katılacak ev arkadaşlarını seç.</p><p><strong>2. Payını gör.</strong> SoftHome, her kişinin ödediği tutarı ve harcama payını hesaplar.</p><p><strong>3. Hesapları kapat.</strong> Borç paylaşımı ekranından kimin kime ödeme yapacağını gör ve yapılan ödemeleri kaydet.</p><p>Kayıtlar, hesabına bağlı evin veritabanında tutulur. Fatura fotoğrafı ekleyebilir ve ev arkadaşlarını katılım koduyla aynı eve dahil edebilirsin.</p><button class="button button-primary" data-close>Anladım</button></div>`,
+      "HomeLedger nasıl çalışır?",
+      `<div class="info-body"><p><strong>1. Harcamayı ekle.</strong> Tutarı, ödeyen kişiyi ve paylaşıma katılacak ev arkadaşlarını seç.</p><p><strong>2. Payını gör.</strong> HomeLedger, her kişinin ödediği tutarı ve harcama payını hesaplar.</p><p><strong>3. Hesapları kapat.</strong> Borç paylaşımı ekranından kimin kime ödeme yapacağını gör ve yapılan ödemeleri kaydet.</p><p>Kayıtlar, hesabına bağlı evin veritabanında tutulur. Fatura fotoğrafı ekleyebilir ve ev arkadaşlarını katılım koduyla aynı eve dahil edebilirsin.</p><button class="button button-primary" data-close>Anladım</button></div>`,
     );
   if (action === "notifications") await openNotifications();
   if (action === "go-balances") {

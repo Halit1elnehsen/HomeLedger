@@ -6,7 +6,7 @@ on:
       tag:
         description: 'Release tag matching android/app/build.gradle (for example v1.4.1)'
         required: true
-        default: v1.5.0
+      default: v1.6.0
 
 permissions:
   contents: write
@@ -72,15 +72,15 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
           mkdir -p release-output
-          cp android/app/build/outputs/apk/release/app-release.apk release-output/SoftHome.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose release-output/SoftHome.apk
-          (cd release-output && sha256sum SoftHome.apk > SHA256SUMS.txt)
+          cp android/app/build/outputs/apk/release/app-release.apk release-output/HomeLedger.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose release-output/HomeLedger.apk
+          (cd release-output && sha256sum HomeLedger.apk > SHA256SUMS.txt)
           if draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null); then
             test "$draft" = true || { echo 'This release is already published; use a new Android version and tag.'; exit 1; }
-            gh release upload "$RELEASE_TAG" release-output/SoftHome.apk release-output/SHA256SUMS.txt --clobber
-            gh release edit "$RELEASE_TAG" --draft=false --target "$GITHUB_SHA" --title "SoftHome $RELEASE_TAG" --notes-file docs/release-notes.md
+            gh release upload "$RELEASE_TAG" release-output/HomeLedger.apk release-output/SHA256SUMS.txt --clobber
+            gh release edit "$RELEASE_TAG" --draft=false --target "$GITHUB_SHA" --title "HomeLedger $RELEASE_TAG" --notes-file docs/release-notes.md
           else
-            gh release create "$RELEASE_TAG" release-output/SoftHome.apk release-output/SHA256SUMS.txt --target "$GITHUB_SHA" --title "SoftHome $RELEASE_TAG" --notes-file docs/release-notes.md
+            gh release create "$RELEASE_TAG" release-output/HomeLedger.apk release-output/SHA256SUMS.txt --target "$GITHUB_SHA" --title "HomeLedger $RELEASE_TAG" --notes-file docs/release-notes.md
           fi
       - name: Remove runner signing key
         if: always()

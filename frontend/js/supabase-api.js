@@ -4,7 +4,7 @@
   const cfg = root.SOFTHOME_CONFIG;
   if (cfg?.mode !== "supabase") return;
   if (!root.SoftHomeSupabase?.createClient)
-    throw new Error("SoftHome bağlantı dosyaları yüklenemedi.");
+    throw new Error("HomeLedger bağlantı dosyaları yüklenemedi.");
   const client = root.SoftHomeSupabase.createClient(
     cfg.url,
     cfg.publishableKey,

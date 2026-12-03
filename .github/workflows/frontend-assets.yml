@@ -27,7 +27,7 @@ jobs:
           gradle = pathlib.Path('android/app/build.gradle').read_text()
           service_worker = pathlib.Path('frontend/sw.js').read_text()
           version_code = re.search(r'versionCode\s+(\d+)', gradle).group(1)
-          cache_version = re.search(r'softhome-shell-v(\d+)', service_worker).group(1)
+          cache_version = re.search(r'homeledger-shell-v(\d+)', service_worker).group(1)
           if cache_version != version_code:
               raise SystemExit(
                   f'App shell cache v{cache_version} must match Android versionCode {version_code}'

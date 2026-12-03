@@ -6,19 +6,19 @@ Bu sürüm yalnızca ev arkadaşlarının kullanması için hazırlanmıştır. 
 
 1. Supabase → Authentication → Email içinde **Confirm email** açık kalmalıdır. Otomatik doğrulamayı açmayın.
 2. Authentication → Email / SMTP: Gmail SMTP sunucusu `smtp.gmail.com`, port `587`, kullanıcı ve gönderen Gmail adresiniz, parola **Google uygulama şifresi**. Normal Gmail şifrenizi kullanmayın. Uygulama şifresi yalnızca Supabase ayarlarına girilir.
-3. Authentication → Email Templates → **Confirm signup** konusu `SoftHome doğrulama kodun`; HTML gövdesi:
+3. Authentication → Email Templates → **Confirm signup** konusu `HomeLedger doğrulama kodun`; HTML gövdesi:
 
 ```html
-<h2>SoftHome e-posta doğrulaması</h2>
+<h2>HomeLedger e-posta doğrulaması</h2>
 <p>Uygulamaya dönüp aşağıdaki 6 haneli kodu gir:</p>
 <p style="font-size:32px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
 <p>Bu işlemi sen başlatmadıysan bu e-postayı yok sayabilirsin.</p>
 ```
 
-4. Aynı yerde **Reset password** şablonunu da kod gösterecek şekilde kaydedin. Konu `SoftHome şifre yenileme kodun`:
+4. Aynı yerde **Reset password** şablonunu da kod gösterecek şekilde kaydedin. Konu `HomeLedger şifre yenileme kodun`:
 
 ```html
-<h2>SoftHome şifre yenileme</h2>
+<h2>HomeLedger şifre yenileme</h2>
 <p>Uygulamadaki şifre yenileme ekranına aşağıdaki kodu yaz:</p>
 <p style="font-size:32px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
 <p>Şifreni yenilemek istemediysen bu e-postayı yok say.</p>
@@ -36,7 +36,7 @@ Kendi evinde kayıt veya başka üye bulunan kişi doğrudan başka eve taşına
 
 ## Veritabanı ve erişim
 
-Bu depodaki `supabase/migrations/20261117173936_free_private_household.sql`, **mevcut SoftHome EF şemasına uygulanan ek geçiştir**. Boş projede tek başına kurulmaz. Önce `supabase/bootstrap/upgrade-existing-supabase.sql` ile mevcut uygulama şeması güncellenmelidir. Mevcut projedeki Supabase geçmişi:
+Bu depodaki `supabase/migrations/20261117173936_free_private_household.sql`, **mevcut HomeLedger EF şemasına uygulanan ek geçiştir**. Boş projede tek başına kurulmaz. Önce `supabase/bootstrap/upgrade-existing-supabase.sql` ile mevcut uygulama şeması güncellenmelidir. Mevcut projedeki Supabase geçmişi:
 
 - `20261117112947_upgrade_softhome_shared_accounts`: EF şeması ve tablo RLS koruması.
 - `20261117173936_free_private_household`: doğrulanmış Auth hesapları, özel RPC işlemleri, özel fatura deposu ve eve göre Realtime yetkisi.

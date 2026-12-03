@@ -1,5 +1,5 @@
 // Keep the suffix aligned with android/app/build.gradle's versionCode.
-const CACHE_NAME = "softhome-shell-v7";
+const CACHE_NAME = "homeledger-shell-v8";
 const APP_SHELL = [
   "./index.html",
   "./manifest.json",
@@ -36,7 +36,12 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith("softhome-") && key !== CACHE_NAME)
+            .filter(
+              (key) =>
+                (key.startsWith("softhome-") ||
+                  key.startsWith("homeledger-")) &&
+                key !== CACHE_NAME,
+            )
             .map((key) => caches.delete(key)),
         ),
       )
