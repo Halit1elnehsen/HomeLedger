@@ -1,11 +1,11 @@
 {
-  "name": "SoftHome",
-  "short_name": "SoftHome",
+  "name": "HomeLedger",
+  "short_name": "HomeLedger",
   "description": "Ortak Ev Bütçe ve Gider Takibi",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f4f6f2",
-  "theme_color": "#285b45",
+  "background_color": "#faf4e9",
+  "theme_color": "#3d291f",
   "icons": [
     {
       "src": "icons/icon.svg",

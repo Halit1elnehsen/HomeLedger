@@ -1,6 +1,6 @@
-# SoftHome ürün ve kod incelemesi (1 Aralık 2026)
+# HomeLedger ürün ve kod incelemesi (1 Aralık 2026)
 
-SoftHome, ev arkadaşları için ortak gider ve bakiye uygulamasıdır (Splitwise / Tricount sınıfı). Bu belge mevcut durumu, bu dalda yapılan düzeltmeleri ve satışa/mağazaya hazır olmak için kalan işleri özetler.
+HomeLedger, ev arkadaşları için ortak gider ve bakiye uygulamasıdır (Splitwise / Tricount sınıfı). Bu belge mevcut durumu, bu dalda yapılan düzeltmeleri ve satışa/mağazaya hazır olmak için kalan işleri özetler.
 
 ## Güçlü yanlar
 

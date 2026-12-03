@@ -1,4 +1,9 @@
-SoftHome 1.5.0
+HomeLedger 1.6.0
+
+- Marka HomeLedger olarak güncellendi; yeni Yuva logosu PWA ve Android uygulama simgesine eklendi.
+- Android sürümü 1.6.0 olarak yükseltildi.
+
+HomeLedger 1.5.0
 
 - Harcama kaydını ekleyen kişi veya ev yöneticisi harcamayı düzenleyip silebilir.
 - Profil ekranından hesap silme ve ortak ev kayıtlarını anonimleştirme desteği eklendi.
@@ -6,7 +11,7 @@ SoftHome 1.5.0
 - PWA uygulama kabuğu ile Manrope yazı tipi çevrimdışı kullanım için yerel olarak saklanır.
 - Android release derlemesinde kod küçültme etkinleştirildi.
 
-SoftHome 1.4.1
+HomeLedger 1.4.1
 
 - Standart release imzasında v1/v2/v3 desteği etkinleştirildi.
 - Önceki 1.2 test anahtarından özel anahtara geçişi içeren ayrı APK ve üretim betiği eklendi.

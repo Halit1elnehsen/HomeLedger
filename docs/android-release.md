@@ -34,7 +34,7 @@ bash ./gradlew :app:assembleRelease :app:lintRelease
 
 ## GitHub Releases
 
-APK Git kaynak ağacında tutulmaz. [Releases](https://github.com/Halit1elnehsen/SoftHome/releases) içindeki sürümden **Assets → SoftHome.apk** indir.
+APK Git kaynak ağacında tutulmaz. [Releases](https://github.com/Halit1elnehsen/SoftHome/releases) içindeki sürümden **Assets → HomeLedger.apk** indir.
 
 `.github/workflows/android-release.yml` manuel yayın işidir. Önce GitHub → Settings → Secrets and variables → Actions içinde şu dört **Repository secret** oluştur:
 
@@ -49,9 +49,9 @@ Yetkili bir `gh` oturumunda, özel yedeği açtığın klasörden bu dört değe
 python android/scripts/configure-signing.py /OZEL/YEDEK/KLASORU --repo Halit1elnehsen/SoftHome
 ```
 
-Bu işlem için GitHub bağlantısının Repository Secrets yazma yetkisi gerekir. Ardından **Actions → Signed Android release → Run workflow** seç, sürüm etiketini Android `versionName` ile eşleştir (`v1.4.1`). İş; testleri, Android lint'i ve imza doğrulamasını çalıştırır, APK'yı ve SHA-256 dosyasını Release'e yükler. Anahtarı job bitince runner'dan siler.
+Bu işlem için GitHub bağlantısının Repository Secrets yazma yetkisi gerekir. Ardından **Actions → Signed Android release → Run workflow** seç, sürüm etiketini Android `versionName` ile eşleştir (`v1.6.0`). İş; testleri, Android lint'i ve imza doğrulamasını çalıştırır, APK'yı ve SHA-256 dosyasını Release'e yükler. Anahtarı job bitince runner'dan siler.
 
-Yerelde hazır ve doğrulanmış bir APK da `gh release create ... SoftHome.apk SHA256SUMS.txt` ile yüklenebilir. Kullanılan GitHub bağlantısı `uploads.github.com` adresine yetkili dosya yüklemeyi desteklemelidir. Başarısız yüklemeyi tamamlanmış dağıtım gibi değerlendirme.
+Yerelde hazır ve doğrulanmış bir APK da `gh release create ... HomeLedger.apk SHA256SUMS.txt` ile yüklenebilir. Kullanılan GitHub bağlantısı `uploads.github.com` adresine yetkili dosya yüklemeyi desteklemelidir. Başarısız yüklemeyi tamamlanmış dağıtım gibi değerlendirme.
 
 ## Gerçek telefon kabul testi
 

@@ -1,14 +1,14 @@
-# SoftHome
+# HomeLedger
 
 **Ev arkadaşları için ortak gider ve bakiye takibi.**
 
-SoftHome, evdeki harcamaları ve hesaplaşmaları tek yerde toplar. Herkes kendi hesabıyla giriş yapar; ev yöneticisi olan veya davet koduyla katılan kişiler ortak ev özetini ve harcamaları görür. Kişisel bakiye ise oturum açan kişinin payını gösterir.
+HomeLedger, evdeki harcamaları ve hesaplaşmaları tek yerde toplar. Herkes kendi hesabıyla giriş yapar; ev yöneticisi olan veya davet koduyla katılan kişiler ortak ev özetini ve harcamaları görür. Kişisel bakiye ise oturum açan kişinin payını gösterir.
 
 ## Arayüz
 
-Giriş ekranı, SoftHome'un ortak yaşamı ve gider takibini tek yerde toplama yaklaşımını gösterir:
+Giriş ekranı, HomeLedger'ın ortak yaşamı ve gider takibini tek yerde toplama yaklaşımını gösterir:
 
-![SoftHome giriş ekranı](docs/images/softhome-login-desktop.jpg)
+![HomeLedger giriş ekranı](docs/images/homeledger-login.jpg)
 
 - Giriş ve kayıt ekranlarında krem, kahve ve turuncu tonları; masaüstünde bölünmüş, telefonda tek sütunlu düzen.
 - Kayıttan sonra iki seçenek: yeni ev kurmak veya ev arkadaşının davet koduyla katılmak. Herkesin ev yöneticisi olması gerekmez.
