@@ -3,7 +3,7 @@
     const selected = theme === "dark" ? "dark" : "light";
     document.documentElement.dataset.theme = selected;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = selected === "dark" ? "#17231e" : "#f4f6f2";
+    if (meta) meta.content = selected === "dark" ? "#211b17" : "#fcf4e8";
     try {
       root.SoftHomeNative?.setTheme(selected);
     } catch {}

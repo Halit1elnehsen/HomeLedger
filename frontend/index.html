@@ -15,14 +15,14 @@
     <title>SoftHome — Ev hesabı, iç rahatlığı.</title>
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
-    <script src="js/appearance.js"></script>
-    <link rel="stylesheet" href="css/style.css" />
-    <link rel="stylesheet" href="css/accounts.css" />
-    <link rel="stylesheet" href="css/experience.css" />
+    <script src="js/appearance.js?ui=entry-theme-1"></script>
+    <link rel="stylesheet" href="css/style.css?ui=search-box-single-3" />
+    <link rel="stylesheet" href="css/accounts.css?ui=remove-google-1" />
+    <link rel="stylesheet" href="css/experience.css?ui=remove-google-1" />
     <script src="js/backend-config.js" defer></script>
     <script src="js/vendor/supabase.js" defer></script>
-    <script src="js/supabase-api.js" defer></script>
-    <script src="js/app.js" defer></script>
+    <script src="js/supabase-api.js?ui=remove-google-1" defer></script>
+    <script src="js/app.js?ui=remove-google-1" defer></script>
   </head>
   <body>
     <section
@@ -47,29 +47,50 @@
       hidden
       aria-labelledby="setup-title"
     >
+      <button
+        class="appearance-toggle"
+        type="button"
+        data-action="theme"
+        data-theme-toggle
+        aria-label="Koyu temaya geç"
+        title="Koyu temaya geç"
+        aria-pressed="false"
+      >
+        <span data-icon="moon" aria-hidden="true"></span>
+      </button>
       <div class="setup-card">
-        <a class="setup-brand" href="./">softhome.</a>
+        <a class="setup-brand" href="./" aria-label="SoftHome ana sayfa">
+          <span class="setup-brand-mark" data-icon="home" aria-hidden="true"></span>
+          <span>soft<span>home</span></span>
+        </a>
         <p class="eyebrow">HESABIN HAZIR</p>
         <h1 id="setup-title">Birlikte başlayalım.</h1>
         <p class="setup-description">
-          <strong id="setup-name"></strong>, kendi evini kurabilir veya
-          arkadaşının davet koduyla aynı eve katılabilirsin.
+          Evin için sana uygun yolu seç.
+          Yeni bir ev kurabilir veya ev arkadaşının davet koduyla mevcut evine
+          katılabilirsin.
         </p>
         <div class="setup-choices" id="setup-choices">
           <button class="setup-choice" data-setup-choice="create">
-            <span data-icon="building"></span><strong>Yeni ev kur</strong
-            ><small>Evine bir ad ver, arkadaşlarını davet et.</small
+            <span class="setup-choice-icon" data-icon="home"></span><strong>Yeni ev kur</strong
+            ><small>Evinin adını belirle, sonra ev arkadaşlarını davet et.</small
             ><span data-icon="arrow"></span>
           </button>
           <button class="setup-choice" data-setup-choice="join">
-            <span data-icon="users"></span><strong>Davet koduyla katıl</strong
-            ><small>Arkadaşının kurduğu eve kendi hesabınla katıl.</small
+            <span class="setup-choice-icon" data-icon="key"></span><strong>Davet koduyla katıl</strong
+            ><small>Ev arkadaşının paylaştığı kodu girerek aynı eve katıl.</small
             ><span data-icon="arrow"></span>
           </button>
         </div>
         <form id="home-create-form" class="setup-form" hidden>
-          <button type="button" class="text-button" data-setup-choice="">
-            ← Seçime dön
+          <button
+            type="button"
+            class="text-button setup-back"
+            data-setup-choice=""
+            aria-label="Seçeneklere dön"
+            title="Seçeneklere dön"
+          >
+            <span data-icon="arrow-left" aria-hidden="true"></span>
           </button>
           <label for="setup-house-name">Evinin adı</label
           ><input
@@ -92,8 +113,14 @@
           </button>
         </form>
         <form id="home-join-form" class="setup-form" hidden>
-          <button type="button" class="text-button" data-setup-choice="">
-            ← Seçime dön
+          <button
+            type="button"
+            class="text-button setup-back"
+            data-setup-choice=""
+            aria-label="Seçeneklere dön"
+            title="Seçeneklere dön"
+          >
+            <span data-icon="arrow-left" aria-hidden="true"></span>
           </button>
           <label for="setup-code">Ev davet kodu</label
           ><input
@@ -124,6 +151,17 @@
       aria-label="SoftHome hesabı"
       hidden
     >
+      <button
+        class="appearance-toggle"
+        type="button"
+        data-action="theme"
+        data-theme-toggle
+        aria-label="Koyu temaya geç"
+        title="Koyu temaya geç"
+        aria-pressed="false"
+      >
+        <span data-icon="moon" aria-hidden="true"></span>
+      </button>
       <div class="auth-story">
         <a class="brand" href="./" aria-label="SoftHome ana sayfa"
           ><span class="brand-mark" data-icon="home"></span
@@ -131,38 +169,32 @@
         >
         <div class="auth-story-content">
           <p class="auth-eyebrow"><span></span> ORTAK EV, ORTAK DÜZEN</p>
-          <h1>Aynı ev.<br />Daha az hesap.<br /><em>Daha çok hayat.</em></h1>
+          <h1>Aynı ev. Daha az hesap.<br /><em>Daha çok hayat.</em></h1>
           <p class="auth-story-intro">
-            Faturalar, harcamalar, kim kime ne kadar…<br />Hepsi bir yerde.
-            Herkes için açık ve anlaşılır.
+            Faturalar, harcamalar, kim kime ne kadar… Hepsi bir yerde, herkes
+            için açık ve anlaşılır.
           </p>
           <div
             class="auth-home-visual"
             aria-label="Harcamalar, bakiyeler ve ev arkadaşları aynı yerde"
           >
-            <div class="auth-orbit orbit-one"></div>
-            <div class="auth-orbit orbit-two"></div>
-            <div class="auth-house-icon">
-              <span data-icon="home"></span><span>bizim ev</span>
-            </div>
-            <div class="auth-feature feature-expense">
-              <span data-icon="receipt"></span>
-              <div>
-                <small>HARCAMALAR</small><strong>Tek yerde, düzenli.</strong>
+            <img
+              class="auth-living-room"
+              src="./images/auth-living-room.webp"
+              alt="Krem koltuk, turuncu yastıklar ve kahve masası bulunan sıcak bir oturma odası"
+            />
+            <div class="auth-feature-row">
+              <div class="auth-feature feature-expense">
+                <span data-icon="receipt"></span>
+                <div><strong>Harcamalar</strong><small>Tek yerde, düzenli.</small></div>
               </div>
-              <span class="feature-check" data-icon="check"></span>
-            </div>
-            <div class="auth-feature feature-balance">
-              <span data-icon="split"></span>
-              <div>
-                <small>BAKİYELER</small><strong>Herkesin payı net.</strong>
+              <div class="auth-feature feature-balance">
+                <span data-icon="split"></span>
+                <div><strong>Bakiyeler</strong><small>Herkesin payı net.</small></div>
               </div>
-            </div>
-            <div class="auth-feature feature-home">
-              <span data-icon="users"></span>
-              <div>
-                <small>EV ARKADAŞLARI</small
-                ><strong>Ayrı hesaplar. Ortak ev.</strong>
+              <div class="auth-feature feature-home">
+                <span data-icon="users"></span>
+                <div><strong>Ev arkadaşları</strong><small>Ayrı hesaplar, ortak ev.</small></div>
               </div>
             </div>
           </div>
@@ -225,10 +257,6 @@
                 aria-describedby="name-error"
               />
               <p id="name-error" class="auth-field-error" hidden></p>
-              <p class="auth-field-note">
-                E-postanı doğruladıktan sonra ev kurmayı veya davet koduyla
-                katılmayı seçeceksin.
-              </p>
             </div>
             <div id="email-group">
               <label for="auth-email">E-posta adresi</label>
@@ -242,7 +270,7 @@
                   autocomplete="username"
                   autocapitalize="none"
                   spellcheck="false"
-                  placeholder="sen@ornek.com"
+                  placeholder="E-posta adresi giriniz"
                   maxlength="254"
                   aria-describedby="email-error"
                   required
@@ -298,7 +326,7 @@
                   aria-label="Şifreyi göster"
                   aria-pressed="false"
                 >
-                  Göster
+                  <span data-icon="eye"></span>
                 </button>
               </div>
               <p id="password-error" class="auth-field-error" hidden></p>
@@ -329,13 +357,7 @@
               <span>Giriş yap</span><span data-icon="arrow"></span>
             </button>
           </form>
-          <p class="auth-note" id="auth-note">
-            Henüz hesabın yok mu?
-            <button type="button" data-auth-mode="register">
-              Birlikte başlayalım
-            </button>
-          </p>
-          <div class="auth-verification" id="auth-verification">
+          <div class="auth-verification" id="auth-verification" hidden>
             <span data-icon="mail"></span>
             <p>
               Doğrulama e-postası gelmedi mi?
@@ -347,10 +369,7 @@
         </div>
         <p class="auth-privacy">
           <span data-icon="shield"></span
-          ><span
-            >Kendi hesabınla güvenle giriş yap.<br />Ev bilgilerin yalnızca ev
-            arkadaşlarınla paylaşılır.</span
-          >
+          ><span>Ev bilgilerin yalnızca ev arkadaşlarınla paylaşılır.</span>
         </p>
         <p class="auth-content-footer">Ev hesabı, iç rahatlığı.</p>
       </div>
@@ -398,7 +417,7 @@
           <button class="quiet-button" data-action="help">
             <span data-icon="help"></span>Nasıl çalışır?
           </button>
-          <button class="quiet-button" data-action="theme">
+          <button class="quiet-button" data-action="theme" data-theme-toggle>
             <span data-icon="moon"></span
             ><span id="theme-label">Koyu görünüm</span>
           </button>
@@ -424,8 +443,9 @@
             ><span class="crumb-slash">/</span
             ><strong id="crumb-page">Ev özeti</strong>
           </div>
-          <a class="mobile-brand" href="#overview">softhome<span>.</span></a>
+          <a class="mobile-brand" href="#overview" aria-label="SoftHome ana sayfa"><span class="brand-mark" data-icon="home" aria-hidden="true"></span><span>soft<span class="brand-light">home</span></span></a>
           <div class="topbar-actions">
+            <select class="month-picker mobile-month-picker" id="mobile-month-picker" aria-label="Görüntülenecek ay"></select>
             <button
               class="icon-button refresh-button"
               data-action="refresh"
@@ -437,6 +457,7 @@
             <button
               class="icon-button mobile-theme"
               data-action="theme"
+              data-theme-toggle
               aria-label="Açık veya koyu görünümü değiştir"
             >
               <span data-icon="moon"></span></button
@@ -487,8 +508,8 @@
           <span data-icon="plus"></span></button
         ><a href="#balances" data-page="balances"
           ><span data-icon="arrows"></span><span>Paylaşım</span></a
-        ><a href="#house" data-page="house"
-          ><span data-icon="users"></span><span>Evimiz</span></a
+        ><a href="#profile" data-page="profile"
+          ><span data-icon="profile"></span><span>Profilim</span></a
         >
       </nav>
       <dialog id="expense-dialog" aria-labelledby="expense-title">

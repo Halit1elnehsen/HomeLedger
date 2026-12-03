@@ -22,6 +22,7 @@ for (const part of [
   "index.html",
   "js",
   "css",
+  "images",
   "icons",
   "manifest.json",
   "sw.js",

@@ -8,6 +8,7 @@ const APP_SHELL = [
   "./css/experience.css",
   "./css/fonts/manrope-latin.woff2",
   "./css/fonts/manrope-latin-ext.woff2",
+  "./images/auth-living-room.webp",
   "./js/appearance.js",
   "./js/backend-config.js",
   "./js/supabase-api.js",

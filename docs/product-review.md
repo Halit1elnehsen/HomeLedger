@@ -39,9 +39,9 @@ SoftHome, ev arkadaşları için ortak gider ve bakiye uygulamasıdır (Splitwis
 7. iOS sürümü ve ev arkadaşı olmayan kullanıcılar için web sürümü.
 
 **Teknik borç**
-- Google Fonts uzaktan yükleniyor: yazı tipini uygulamaya gömmek hem gizlilik hem çevrimdışı için daha iyi.
+- Manrope yazı tipi `frontend/css/fonts/` içine gömüldü; harici font isteği yapılmıyor.
 - Veri tabloları EF Core'dan kalma `PascalCase` ve `integer` kimlikler kullanıyor; `database_schema.md` bu yüzden eski kalıyor. Yeni özelliklerden önce `supabase/` altındaki gerçek şemaya göre yeniden yazılmalı.
 - `frontend/` ve `android/app/src/main/assets/` aynı dosyaların iki kopyası (`npm run build` eşitliyor). CI'da eşitliği doğrulayan bir adım eklenebilir.
-- `downloads/*.apk` depoda duruyor (4,8 MB). Sürümler GitHub Releases'te tutulmalı.
+- Eski `downloads/*.apk` dosyaları depodan kaldırıldı; yeni sürümler yayımlandığında GitHub Releases'te tutulmalı.
 - Eski `legacy/` .NET sunucusu artık kullanılmıyor; ayrı bir arşiv deposuna taşınabilir.
 - `join_house` eski (boş) evi siliyor yerine sahipsiz bırakıyor; zamanla boş `Households` satırları birikir.
