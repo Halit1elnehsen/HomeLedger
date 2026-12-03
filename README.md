@@ -6,6 +6,10 @@ SoftHome, evdeki harcamaları ve hesaplaşmaları tek yerde toplar. Herkes kendi
 
 ## Arayüz
 
+Giriş ekranı, SoftHome'un ortak yaşamı ve gider takibini tek yerde toplama yaklaşımını gösterir:
+
+![SoftHome giriş ekranı](docs/images/softhome-login-desktop.jpg)
+
 - Giriş ve kayıt ekranlarında krem, kahve ve turuncu tonları; masaüstünde bölünmüş, telefonda tek sütunlu düzen.
 - Kayıttan sonra iki seçenek: yeni ev kurmak veya ev arkadaşının davet koduyla katılmak. Herkesin ev yöneticisi olması gerekmez.
 - Açık/koyu tema seçimi girişte, ev kurulumunda ve uygulama içindeki üst çubukta bulunur.
