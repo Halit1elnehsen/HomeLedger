@@ -1,56 +1,57 @@
 # SoftHome
 
-**Ortak evin giderleri, herkes için anlaşılır.**
+**Ev arkadaşları için ortak gider ve bakiye takibi.**
 
-Ev arkadaşları için özel Android uygulaması. Herkes kendi e-posta hesabıyla giriş yapar; aynı ev koduyla katılan kişiler ortak harcamaları, fatura fotoğraflarını ve bakiyeleri görür.
+SoftHome, evdeki harcamaları ve hesaplaşmaları tek yerde toplar. Herkes kendi hesabıyla giriş yapar; ev yöneticisi olan veya davet koduyla katılan kişiler ortak ev özetini ve harcamaları görür. Kişisel bakiye ise oturum açan kişinin payını gösterir.
 
-[![SoftHome giriş ekranı](docs/images/login-hd.jpg)](docs/images/login-hd.jpg)
+## Arayüz
 
-## Android sürümü
+- Giriş ve kayıt ekranlarında krem, kahve ve turuncu tonları; masaüstünde bölünmüş, telefonda tek sütunlu düzen.
+- Kayıttan sonra iki seçenek: yeni ev kurmak veya ev arkadaşının davet koduyla katılmak. Herkesin ev yöneticisi olması gerekmez.
+- Açık/koyu tema seçimi girişte, ev kurulumunda ve uygulama içindeki üst çubukta bulunur.
+- Ev özeti ortak toplam gideri ve bütçeyi; kişisel bakiye alanı kullanıcıya ait payı gösterir.
+- Harcamalar sayfasında arama ve kategori filtreleri; belirgin tek bir harcama ekleme düğmesi.
+- Yerel Manrope yazı tipi, mobil gezinme çubuğu ve Android WebView ile uyumlu düzen.
 
-- E-postaya gelen **6 haneli kodla** kayıt doğrulaması; şifreyle giriş ve kodla şifre kurtarma.
-- Doğrulamadan sonra **ev kur / davet koduyla katıl** seçimi; katılan kişiden ev adı istenmez.
-- **Profilim ve ayarlar:** hesap adı, e-posta, ev rolü; ev yöneticisine özel ad/bütçe ayarları ve profil içinde çıkış.
-- Harcama, kategori, bütçe ve fatura fotoğrafı; kuruş kaybetmeden eşit paylaşım. Harcamayı ekleyen kişi veya ev yöneticisi harcamayı **düzenleyebilir ve silebilir**.
-- **Uygulama içi hesap silme** (Profilim ve ayarlar); Google Play gereksinimine uygundur.
-- İstek kimliğiyle tekrarlı kaydı önleyen ödeme takibi. Gerçek para transferi yapmaz.
-- Uygulama açıkken **anlık ortak güncelleme**, kalıcı bildirim geçmişi ve kişiye özel okunma durumu.
-- Telefona uygun adaçayı/yeşil arayüz, basılma derinliği olan düğmeler, açık/koyu tema ve arama.
-- Kayıtlı oturum açılırken giriş ekranı gösterilmez; aşağı çekerek yenileme üç noktalı göstergeyle çalışır.
+## Özellikler
 
-Arayüz APK'nın içindedir. Ortak hizmet Supabase'dir; ayrı ücretli sunucu veya web sitesi yayını gerekmez. Free plan ve Gmail kullanım sınırları geçerlidir. Uygulama kapalıyken sistem push bildirimi bu sürümde yoktur; açıldığında okunmamış haberler yüklenir.
+- E-posta ile hesap oluşturma; Supabase e-posta doğrulaması açıksa **6 haneli kod** adımı, kapalıysa doğrudan ev kurulumuna geçiş. En az **8 karakterli** parola ile giriş ve parola kurtarma.
+- Harcama, kategori, bütçe ve fatura fotoğrafı kaydı; kuruş kaybetmeden eşit paylaşım.
+- Harcamayı ekleyen kişi veya ev yöneticisi harcamayı düzenleyebilir ve silebilir.
+- Profil içinden hesap silme; ev yöneticileri için ev adı ve bütçe ayarları.
+- Uygulama açıkken ortak güncellemeler ve bildirim geçmişi. Uygulama kapalıyken sistem push bildirimi bu sürümde yoktur.
+- Ödeme takibi tekrar kayıtları önler; uygulama gerçek para transferi yapmaz.
 
-**APK indirme:** [SoftHome 1.4.1 geçiş APK'sını indir](https://raw.githubusercontent.com/Halit1elnehsen/SoftHome/main/downloads/SoftHome-1.4.1-gecis.apk). Hazır paket `downloads/SoftHome-1.4.1-gecis.apk` konumundadır.
+## Yerelde çalıştırma ve Android derlemesi
 
-**Kurulum, e-posta şablonları, güvenlik ve APK derlemesi:** [Özel Android kılavuzu](docs/private-android.md).
+Ön yüzü yerelde açmak için:
 
 ```bash
 npm ci --prefix frontend
 npm run build --prefix frontend
+cd frontend
+python -m http.server 4173
+```
+
+Ardından `http://127.0.0.1:4173` adresini aç. Android varlıkları, `npm run build --prefix frontend` çalışırken `android/app/src/main/assets/` içine eşitlenir.
+
+Debug APK derlemek için Java 17 ve Android SDK 34 gerekir:
+
+```bash
 cd android
 ./gradlew :app:assembleDebug
 ```
 
-Java 17 ve Android SDK 34 gerekir. Paket `android/app/build/outputs/apk/debug/app-debug.apk` konumunda oluşur. `softHomeUrl` verilmezse paketli Supabase sürümü açılır. SMTP parolası ve Supabase sunucu anahtarı APK'ya konmaz.
+Paket `android/app/build/outputs/apk/debug/app-debug.apk` konumunda oluşur. Release imzalama adımları için [Android release kılavuzuna](docs/android-release.md) bak. Yayınlanan APK'lar [GitHub Releases](https://github.com/Halit1elnehsen/SoftHome/releases) sayfasında tutulur.
 
-İnceleme notları ve yol haritası: [docs/product-review.md](docs/product-review.md).
+## Veri ve arka uç
 
-## Testler
+Arka uç Supabase Auth ve PostgreSQL kullanır. SMTP parolası ve Supabase sunucu anahtarı uygulama paketine konmaz. Uygulama, çevrim içi kullanım için yapılandırılmış Supabase projesine ihtiyaç duyar.
 
-```bash
-npm ci --prefix tests/frontend
-npm test --prefix tests/frontend
-npm ci --prefix tests/postgres
-npm test --prefix tests/postgres
-dotnet test legacy/backend/SoftHome.Tests/SoftHome.Tests.csproj
-```
+## Geliştirici notları
 
-Sentetik verilerle hesap akışları, ortak ev güncellemesi, evler arası izolasyon, ödeme tekrarı ve mevcut kayıtları koruyan geçişler doğrulanır. Gerçek Gmail kod teslimatı ilk cihaz kaydında ayrıca denenmelidir.
+- Ürün incelemesi ve yol haritası: [docs/product-review.md](docs/product-review.md)
+- İmza ve release bilgileri: [docs/android-release.md](docs/android-release.md)
+- Eski .NET uygulaması arşivlenmiştir: [legacy/README.md](legacy/README.md)
 
-## Dağıtım ve imza
-
-Dağıtım APK'sı özel anahtarla imzalanır; Release derlemesi anahtar ayarları eksikse hata verir. [İmza yedeği, Release yayını ve gerçek telefon testleri](docs/android-release.md). `assembleDebug` geliştirme paketi üretir.
-
-## Eski sunucu arşivi
-
-Etkin sistem Supabase'dir. Önceki .NET API ve sunucu dağıtım dosyaları yedek olarak [legacy/](legacy/README.md) altına taşındı. Yukarıdaki .NET test komutu bu arşiv içindir. Aktif PostgreSQL başlangıç betiği `supabase/bootstrap/` altındadır.
+Ön yüz testleri: `npm ci --prefix tests/frontend && npm test --prefix tests/frontend`. PostgreSQL geçiş testleri ve arşivlenmiş .NET testleri için ilgili proje klasörlerindeki yönergeleri kullan.

@@ -151,17 +151,6 @@
         : options.body;
     if (path === "/api/auth/csrf") return { token: "supabase-bearer" };
     if (path === "/api/auth/register") {
-      const settings = await fetch(cfg.url + "/auth/v1/settings", {
-        headers: { apikey: cfg.publishableKey },
-      }).then((r) => {
-        if (!r.ok) throw failure("Hesap hizmetine ulaşılamadı.", 503);
-        return r.json();
-      });
-      if (settings.mailer_autoconfirm)
-        throw failure(
-          "Hesap hizmetinde e-posta doğrulaması etkinleştirilmeli.",
-          503,
-        );
       const { data, error } = await client.auth.signUp({
         email: body.email,
         password: body.password,
@@ -171,11 +160,12 @@
       });
       check(error);
       if (data.session) {
-        await client.auth.signOut({ scope: "local" });
-        throw failure(
-          "Hesap hizmetinde e-posta doğrulaması etkinleştirilmeli.",
-          503,
-        );
+        return {
+          authenticated: true,
+          email: body.email,
+          message:
+            "Hesabın hazır. Şimdi evini kurabilir veya davet koduyla katılabilirsin.",
+        };
       }
       return {
         requiresVerification: true,

@@ -551,3 +551,252 @@ html[data-theme="dark"] {
 :root[data-theme="dark"] .danger-row .settings-icon {
   color: #f2b8b5;
 }
+
+/* Profile cards: warm, calm surfaces with a clear account hierarchy. */
+.profile-heading h1 {
+  color: var(--text);
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: clamp(30px, 4vw, 42px);
+  letter-spacing: -0.8px;
+  line-height: 1.15;
+}
+.profile-heading .greeting {
+  color: var(--primary);
+}
+.account-card,
+.profile-settings {
+  border-radius: 24px;
+  box-shadow: 0 12px 30px #72513b12;
+}
+.account-card {
+  background:
+    radial-gradient(circle at 100% 0, #edc3a72e, transparent 42%),
+    var(--surface);
+}
+.profile-avatar {
+  color: #38271f;
+  background: #f0a04b;
+  box-shadow: 0 5px 0 #eee2d5, 0 14px 25px #c97b3530;
+}
+.settings-row {
+  transition: background-color 160ms ease, padding 160ms ease;
+}
+.settings-row:hover {
+  padding-left: 8px;
+  padding-right: 8px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-row { transition: none; }
+}
+
+/* First-run household choice: clear, equal paths for new homes and invitees. */
+.setup-shell {
+  min-height: 100svh;
+  padding: 56px 24px;
+  background: #fcf4e8;
+  color: #39271e;
+}
+.setup-card {
+  width: min(100%, 720px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.setup-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 50px;
+  color: #39271e;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  text-decoration: none;
+}
+.setup-brand > span:last-child > span { color: #c75d24; }
+.setup-brand-mark,
+.setup-choice-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #f0a04b;
+  color: #39271e;
+}
+.setup-brand-mark svg { width: 21px; height: 21px; }
+.setup-card .eyebrow {
+  margin: 0 0 12px;
+  color: #c75d24;
+  font-size: 13px;
+  letter-spacing: 3px;
+}
+.setup-card h1 {
+  margin: 0;
+  color: #39271e;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(42px, 6vw, 58px);
+  font-weight: 700;
+  letter-spacing: -1.8px;
+  line-height: 1.08;
+}
+.setup-description {
+  max-width: 650px;
+  margin: 16px 0 38px;
+  color: #806d5f;
+  font-size: 18px;
+  line-height: 1.65;
+}
+.setup-description strong { color: #655044; font-weight: 600; }
+.setup-choices { gap: 20px; }
+.setup-choice {
+  position: relative;
+  min-height: 282px;
+  padding: 30px;
+  gap: 12px;
+  border: 1px solid #ead8c4;
+  border-radius: 36px;
+  background: #fffdf9;
+  color: #39271e;
+  box-shadow: 0 12px 26px #70503912;
+  text-align: left;
+}
+.setup-choice-icon {
+  width: 60px;
+  height: 60px;
+  margin-bottom: 14px;
+}
+.setup-choice-icon svg { width: 28px; height: 28px; }
+.setup-choice strong {
+  color: #39271e;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 25px;
+  letter-spacing: -0.4px;
+}
+.setup-choice small {
+  max-width: 250px;
+  color: #806d5f;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.setup-choice > span:last-child {
+  position: absolute;
+  right: 28px;
+  bottom: 27px;
+  color: #c75d24;
+}
+.setup-choice:hover:not(:disabled) {
+  border-color: #e5b783;
+  background: #fffaf2;
+  box-shadow: 0 16px 30px #7050391b;
+}
+.setup-choice:focus-visible,
+.setup-form input:focus-visible,
+.setup-form button:focus-visible {
+  outline: 3px solid #c75d24;
+  outline-offset: 3px;
+}
+.setup-form { gap: 14px; }
+.setup-form > .text-button { color: #a94d20; }
+.setup-form > .button { min-height: 54px; border-radius: 28px; }
+.setup-logout {
+  margin-top: 26px;
+  padding: 8px 0;
+  color: #655044;
+}
+html[data-theme="dark"] .setup-shell { background: #211b17; color: #f6ebdf; }
+html[data-theme="dark"] .setup-card h1,
+html[data-theme="dark"] .setup-brand,
+html[data-theme="dark"] .setup-choice strong { color: #f6ebdf; }
+html[data-theme="dark"] .setup-choice { background: #2c241f; border-color: #59483a; }
+html[data-theme="dark"] .setup-description,
+html[data-theme="dark"] .setup-choice small { color: #c7b5a5; }
+@media (max-width: 760px) {
+  .setup-shell { padding: 34px 20px; }
+  .setup-brand { margin-bottom: 34px; }
+  .setup-card h1 { font-size: clamp(38px, 10vw, 48px); }
+  .setup-description { margin: 14px 0 26px; font-size: 16px; }
+  .setup-choices { grid-template-columns: 1fr; gap: 14px; }
+  .setup-choice { min-height: 205px; padding: 24px; border-radius: 28px; }
+  .setup-choice-icon { width: 52px; height: 52px; margin-bottom: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .setup-choice { transition: none; }
+}
+
+/* Onboarding subforms: keep navigation quiet and the form easy to scan. */
+.setup-form {
+  margin-top: 0;
+  padding: 24px 30px 30px;
+  border: 1px solid #ead8c4;
+  border-radius: 36px;
+  background: #fffdf9;
+  box-shadow: 0 10px 24px #70503910;
+}
+.setup-form > .setup-back {
+  display: grid;
+  place-items: center;
+  justify-self: start;
+  width: 52px;
+  height: 52px;
+  min-height: 52px;
+  margin: -8px 0 2px -10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #655044;
+  box-shadow: none;
+}
+.setup-back svg { width: 30px; height: 30px; stroke-width: 2; }
+.setup-form > .setup-back:hover,
+.setup-form > .setup-back:active {
+  background: #f6ecdf;
+  color: #39271e;
+  box-shadow: none;
+  transform: none;
+}
+.setup-choice {
+  background-image: none;
+  box-shadow: 0 8px 20px #70503910;
+  transition: background-color 160ms ease, border-color 160ms ease;
+  transform: none;
+}
+.setup-choice:hover:not(:disabled) {
+  background: #fffaf2;
+  border-color: #e5b783;
+  box-shadow: 0 8px 20px #70503910;
+  transform: none;
+}
+.setup-choice:active:not(:disabled) {
+  background: #fbf1e4;
+  border-color: #ddb484;
+  box-shadow: 0 8px 20px #70503910;
+  transform: none;
+}
+html[data-theme="dark"] .setup-form {
+  border-color: #59483a;
+  background: #2c241f;
+  box-shadow: 0 10px 24px #00000020;
+}
+html[data-theme="dark"] .setup-form > .setup-back { color: #d7c5b3; }
+html[data-theme="dark"] .setup-form > .setup-back:hover,
+html[data-theme="dark"] .setup-form > .setup-back:active {
+  background: #45352b;
+  color: #fff3e5;
+}
+@media (max-width: 760px) {
+  .setup-form { padding: 20px 22px 24px; border-radius: 28px; }
+  .setup-form > .setup-back { margin: -8px 0 0 -8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .setup-choice { transition: none; }
+}

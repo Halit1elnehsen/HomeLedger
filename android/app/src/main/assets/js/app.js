@@ -3,12 +3,15 @@ const paths = {
   lock: "M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4M12 14v3",
   shield: "M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3M8 12l3 3 5-6",
   home: "M3 10 12 3l9 7M5 9v11h5v-6h4v6h5V9",
+  key: "M21 2l-2 2m-7.5 7.5a5 5 0 1 1-7.07 7.07 5 5 0 0 1 7.07-7.07ZM15 8l-3 3m5-5-2 2m4-4-2 2",
   building: "M4 21V7l8-4 8 4v14M8 21v-4h8v4M8 9h1m6 0h1M8 13h1m6 0h1",
   grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   receipt: "M5 3v18l3-2 4 2 4-2 3 2V3l-3 2-4-2-4 2-3-2M9 9h6M9 13h6",
   arrows: "M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4",
   users:
     "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M17 5a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.9M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
+  profile:
+    "M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10",
   heart:
     "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8",
   help: "M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4M12 17h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0",
@@ -16,6 +19,8 @@ const paths = {
   settings:
     "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M9 3l-1 3-3 1-2 3 2 2-1 3 2 3 3-1 2 4h3l1-3 3-1 2-3-2-2 1-3-2-3-3 1-2-4z",
   bell: "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4",
+  eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
+  "eye-off": "m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.5 10.5 0 0 1 12 5c6.4 0 10 7 10 7a15.5 15.5 0 0 1-3 3.9M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7a10.5 10.5 0 0 0 5.1-1.3",
   plus: "M12 5v14M5 12h14",
   x: "M6 6l12 12M6 18 18 6",
   check: "M5 12l4 4L19 6",
@@ -24,6 +29,7 @@ const paths = {
   search: "M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
   wallet: "M20 8V5H5a3 3 0 0 0 0 6h16v9H5a3 3 0 0 1-3-3V8M16 14h5M16 14v3h5",
   arrow: "M4 12h16m-6-6 6 6-6 6",
+  "arrow-left": "M20 12H4m6-6-6 6 6 6",
   up: "M7 17 17 7M7 7h10v10",
   down: "M7 7l10 10M7 17h10V7",
   info: "M12 11v6M12 7h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0",
@@ -115,10 +121,25 @@ const persist = () => {
     localStorage.setItem("softhome_theme", data.theme);
   } catch {}
 };
+function syncThemeControls() {
+  const dark = data.theme === "dark";
+  document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
+    const label = dark ? "Açık temaya geç" : "Koyu temaya geç";
+    const glyph = button.querySelector("[data-icon]");
+    if (glyph) {
+      glyph.dataset.icon = dark ? "sun" : "moon";
+      glyph.innerHTML = icon(glyph.dataset.icon);
+    }
+    button.setAttribute("aria-label", label);
+    button.setAttribute("title", label);
+    button.setAttribute("aria-pressed", String(dark));
+  });
+}
 function hydrate() {
   document
     .querySelectorAll("[data-icon]")
     .forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+  syncThemeControls();
   if (data.household) {
     document
       .querySelectorAll("[data-house-name]")
@@ -191,7 +212,15 @@ function heading(title, subtitle) {
   ]
     .sort()
     .reverse();
-  return `<div class="page-heading"><div><p class="greeting">Merhaba ${escapeHTML(getMember("me").name.split(" ")[0])}, evine hoş geldin.</p><h1>${title}</h1><p class="page-subtitle">${subtitle}</p></div><div class="heading-actions"><select class="month-picker" id="month-picker" aria-label="Görüntülenecek ay">${months.map((m) => `<option value="${m}" ${m === month ? "selected" : ""}>${monthName(m)}</option>`).join("")}</select><button class="button button-primary" data-action="add">${icon("plus")}Harcama ekle</button></div></div>`;
+  const monthOptions = months
+    .map((m) => `<option value="${m}" ${m === month ? "selected" : ""}>${monthName(m)}</option>`)
+    .join("");
+  const mobilePicker = $("#mobile-month-picker");
+  if (mobilePicker) {
+    mobilePicker.innerHTML = monthOptions;
+    mobilePicker.value = month;
+  }
+  return `<div class="page-heading"><div><h1>${title}</h1><p class="page-subtitle">${subtitle}</p></div><div class="heading-actions"><select class="month-picker" id="month-picker" aria-label="Görüntülenecek ay">${monthOptions}</select><button class="button button-primary" data-action="add">${icon("plus")}Harcama ekle</button></div></div>`;
 }
 function transactionRows(list) {
   return list
@@ -202,7 +231,7 @@ function transactionRows(list) {
     .join("");
 }
 function transactionPanel(list, full = false) {
-  return `<div class="transaction-panel ${full ? "full-list" : ""}"><div class="transaction-head"><span>Harcama</span><span>Ödeyen</span><span>Tutar</span></div>${list.length ? transactionRows(list) : `<div class="empty-message">${icon("receipt")}<strong>Henüz gösterilecek harcama yok.</strong><p>İlk harcamanı ekle veya arama ve kategori seçimini değiştir.</p><button class="button button-primary" data-action="add">Harcama ekle</button></div>`}</div>`;
+  return `<div class="transaction-panel ${full ? "full-list" : ""}"><div class="transaction-head"><span>Harcama</span><span>Ödeyen</span><span>Tutar</span></div>${list.length ? transactionRows(list) : `<div class="empty-message">${icon("receipt")}<strong>Henüz gösterilecek harcama yok.</strong><p>İlk harcamanı ekle veya arama ve kategori seçimini değiştir.</p></div>`}</div>`;
 }
 function overview() {
   const list = currentExpenses(),
@@ -233,11 +262,11 @@ function overview() {
         "",
       )}</div><span><strong>Bizim evimiz</strong> · ${data.members.length} kişi paylaşıyoruz</span></div><span class="hero-spark">${icon("check")}Güncel</span></div></section>
 <section class="personal-balance" aria-label="Senin bakiyen"><div class="section-topline"><span class="small-label">Senin bakiyen</span><span class="status-tag">${icon(me.net < 0 ? "up" : "check")}${me.net < 0 ? "Ödemen var" : me.net > 0 ? "Alacağın var" : "Hesaplar tamam"}</span></div><div class="personal-value">${money(Math.abs(me.net))}</div><p class="personal-caption">${me.net < 0 ? "Ev arkadaşlarına yapacağın toplam ödeme." : me.net > 0 ? "Ev arkadaşlarından alacağın toplam tutar." : "Bu ay için açık bakiyen bulunmuyor."}</p><div class="personal-bottom"><span>Senin payın <strong>${money(me.share)}</strong></span><button class="text-button" data-action="balances">Detayları gör${icon("arrow")}</button></div></section></div>
-<div class="content-grid"><section><div class="section-heading"><div><h2>Son harcamalar</h2><p class="section-note">Evin gündelik küçük hesapları.</p></div><button class="text-button" data-action="expenses">Tümünü gör${icon("arrow")}</button></div>${transactionPanel(list.slice(0, 4))}<section class="household-section"><div class="section-heading"><h2>Ev arkadaşların</h2><button class="text-button" data-action="house">Evimiz${icon("arrow")}</button></div><div class="household-row">${data.members
+<div class="content-grid"><section><div class="section-heading"><div><h2>Son harcamalar</h2><p class="section-note">Evin gündelik küçük hesapları.</p></div><button class="text-button" data-action="expenses">Tümünü gör${icon("arrow")}</button></div>${transactionPanel(list.slice(0, 1))}<section class="household-section"><div class="section-heading"><h2>Ev arkadaşların</h2><button class="text-button" data-action="house">Evimiz${icon("arrow")}</button></div><div class="household-row">${data.members
       .slice(0, 3)
       .map(
         (m) =>
-          `<div class="member-card">${avatar(m.id)}<div><h3>${escapeHTML(m.name)}${m.id === "me" ? '<span class="me-tag">Sen</span>' : ""}</h3><p>${shortMoney(t[m.id]?.paid || 0)} ödedi</p></div><span class="member-status">${icon("check")}</span></div>`,
+          `<div class="member-card">${avatar(m.id)}<div><h3>${escapeHTML(m.name)}</h3><p>${shortMoney(t[m.id]?.paid || 0)} ödedi</p></div><span class="member-status">${icon("check")}</span></div>`,
       )
       .join("")}</div></section></section>
 <div class="right-stack"><section class="budget-panel"><div class="budget-top"><h2>Ev bütçesi</h2><span>${monthName(month)}</span></div><div class="budget-total-line"><strong>${shortMoney(sum)}</strong><span>/ ${shortMoney(budget)} bütçe</span></div><div class="budget-bar" role="img" aria-label="Aylık bütçenin yüzde ${budgetPercent} kadarı harcandı">${cats.map((c) => `<span style="width:${Math.min((c.cents / budget) * 100, 100)}%;background:${c.color}"></span>`).join("")}</div><p class="budget-hint">${sum <= budget ? `Bütçenizden <strong>${shortMoney(budget - sum)}</strong> daha var.` : `Bütçe <strong>${shortMoney(sum - budget)}</strong> aşıldı.`}</p><div class="category-list">${cats.map((c) => `<div class="category-line"><span class="category-dot" style="background:${c.color}"></span><span>${c.name}</span><strong>${shortMoney(c.cents)}</strong></div>`).join("")}</div></section><div class="insight-note">${icon("leaf")}<p>Harcama eklerken paylaşıma katılacak kişileri seçebilirsin. Her harcama herkese ait olmak zorunda değil.</p></div></div></div>`
@@ -267,15 +296,15 @@ function balances() {
   return (
     heading(
       "Kim kime ödeyecek?",
-      "Harcamalar ve aranızdaki hesap, tek bir yerde.",
+      "Harcamalarımız ve aramızdaki hesap tek bir yerde.",
     ) +
-    `<section class="transfer-panel settlement-first"><div class="section-heading"><div><h2>Aranızdaki hesap</h2><p class="section-note">Ödeme yapıldıktan sonra kaydet; herkesin bakiyesi güncellensin.</p></div><span class="status-tag">${debt.length ? debt.length + " ödeme" : "Dengede"}</span></div>${debt.length ? debt.map((p, i) => `<div class="transfer"><div class="transfer-people"><span class="person">${avatar(p.from)}<strong>${escapeHTML(getMember(p.from).name)}</strong></span>${icon("arrow")}<span class="person">${avatar(p.to)}<strong>${escapeHTML(getMember(p.to).name)}</strong></span></div><strong class="transfer-amount">${money(p.cents)}</strong>${owner || p.from === "me" ? `<button class="button button-secondary" data-pay="${i}">${icon("check")}Ödemeyi kaydet</button>` : `<span class="section-note">Ödemeyi yapan kişi kaydedebilir.</span>`}</div>`).join("") : `<div class="success-state">${icon("check")}<strong>Hesaplar tamam.</strong><p>Bu ay için açık ödeme bulunmuyor.</p></div>`}</section>
+    `<section class="transfer-panel settlement-first"><div class="section-heading"><div><h2>Aramızdaki hesap</h2><p class="section-note">Ödeme yapıldıktan sonra kaydet; herkesin bakiyesi güncellensin.</p></div><span class="status-tag">${debt.length ? debt.length + " ödeme" : "Dengede"}</span></div>${debt.length ? debt.map((p, i) => `<div class="transfer"><div class="transfer-people"><span class="person">${avatar(p.from)}<strong>${escapeHTML(getMember(p.from).name)}</strong></span>${icon("arrow")}<span class="person">${avatar(p.to)}<strong>${escapeHTML(getMember(p.to).name)}</strong></span></div><strong class="transfer-amount">${money(p.cents)}</strong>${owner || p.from === "me" ? `<button class="button button-secondary" data-pay="${i}">${icon("check")}Ödemeyi kaydet</button>` : `<span class="section-note">Ödemeyi yapan kişi kaydedebilir.</span>`}</div>`).join("") : `<div class="success-state">${icon("check")}<strong>Hesaplar tamam.</strong><p>Bu ay için açık ödeme bulunmuyor.</p></div>`}</section>
     <div class="section-heading spending-heading"><div><h2>Kim ne harcadı?</h2><p class="section-note">${monthName(month)} · Her kişinin ödediği harcamalar.</p></div></div>
     <div class="member-balances">${members
       .map((m) => {
         const bought = currentExpenses().filter((e) => e.payer === m.id),
           net = t[m.id].net;
-        return `<section class="balance-person purchase-card"><div class="person-title">${avatar(m.id)}<div><h3>${escapeHTML(m.name)}${m.id === "me" ? ' <span class="me-tag">Sen</span>' : ""}</h3><small>${escapeHTML(m.role)}</small></div></div><div class="purchase-list">${bought.length ? bought.map((e) => `<button class="purchase-row" data-detail="${e.id}"><span><strong>${escapeHTML(e.name)}</strong><small>${dateName(e.date)}</small></span><strong>${money(e.cents)}</strong></button>`).join("") : `<p class="section-note">Bu ay henüz harcama ödemedi.</p>`}</div><dl><div><dt>Ödediği</dt><dd>${money(t[m.id].paid)}</dd></div><div><dt>Payına düşen</dt><dd>${money(t[m.id].share)}</dd></div></dl><div class="net-value">${money(Math.abs(net))}<small>${net < 0 ? "Ödeyeceği tutar" : net > 0 ? "Alacağı tutar" : "Hesabı kapandı"}</small></div></section>`;
+        return `<section class="balance-person purchase-card"><div class="person-title">${avatar(m.id)}<div><h3>${escapeHTML(m.name)}</h3><small>${escapeHTML(m.role)}</small></div></div><div class="purchase-list">${bought.length ? bought.map((e) => `<button class="purchase-row" data-detail="${e.id}"><span><strong>${escapeHTML(e.name)}</strong><small>${dateName(e.date)}</small></span><strong>${money(e.cents)}</strong></button>`).join("") : `<p class="section-note">Bu ay henüz harcama ödemedi.</p>`}</div><dl><div><dt>Ödediği</dt><dd>${money(t[m.id].paid)}</dd></div><div><dt>Payına düşen</dt><dd>${money(t[m.id].share)}</dd></div></dl><div class="net-value">${money(Math.abs(net))}<small>${net < 0 ? "Ödeyeceği tutar" : net > 0 ? "Alacağı tutar" : "Hesabı kapandı"}</small></div></section>`;
       })
       .join("")}</div>${
       data.payments.filter((p) => p.month === month).length
@@ -300,7 +329,7 @@ function house() {
       "Aynı evin insanları.",
       "Ortak eviniz ve birlikte paylaştıklarınız.",
     ) +
-    `<div class="member-page-grid"><section class="house-info">${icon("building")}<h2>${escapeHTML(data.household.name)}</h2><p>Herkesin payı, herkesin içi rahat.</p><div class="house-facts"><div><strong>${data.members.length}</strong><span>Ev arkadaşı</span></div><div><strong>${currentExpenses().length}</strong><span>Bu ayki harcama</span></div></div><p class="house-owner-note">Evi kuran: <strong>${escapeHTML(founder?.name || "Ev yöneticisi")}</strong></p>${owner ? `<button class="button button-secondary" data-action="profile">${icon("settings")}Profildeki ayarlar</button><p class="section-note">Ev adı ve bütçeyi profilindeki ayarlardan yönet.</p>` : ""}</section><section class="house-members"><h2>Ev arkadaşları</h2>${data.members.map((m) => `<div class="member-card">${avatar(m.id)}<div><h3>${escapeHTML(m.name)}${m.id === "me" ? '<span class="me-tag">Sen</span>' : ""}</h3><p>${escapeHTML(m.role)}</p></div></div>`).join("")}${owner ? `<button class="button button-primary" id="create-invitation">${icon("plus")}Ev arkadaşını davet et</button><p class="section-note">Arkadaşın, hesabını doğruladıktan sonra davet kodunla bu eve katılır.</p><div id="invitation-result" role="status"></div>` : ""}</section></div>`
+    `<div class="member-page-grid"><section class="house-info">${icon("building")}<h2>${escapeHTML(data.household.name)}</h2><p>Herkesin payı, herkesin içi rahat.</p><div class="house-facts"><div><strong>${data.members.length}</strong><span>Ev arkadaşı</span></div><div><strong>${currentExpenses().length}</strong><span>Bu ayki harcama</span></div></div><p class="house-owner-note">Evi kuran: <strong>${escapeHTML(founder?.name || "Ev yöneticisi")}</strong></p>${owner ? `<button class="button button-secondary" data-action="profile">${icon("settings")}Profildeki ayarlar</button><p class="section-note">Ev adı ve bütçeyi profilindeki ayarlardan yönet.</p>` : ""}</section><section class="house-members"><h2>Ev arkadaşları</h2>${data.members.map((m) => `<div class="member-card">${avatar(m.id)}<div><h3>${escapeHTML(m.name)}</h3><p>${escapeHTML(m.role)}</p></div></div>`).join("")}${owner ? `<button class="button button-primary" id="create-invitation">${icon("plus")}Ev arkadaşını davet et</button><p class="section-note">Arkadaşın, hesabını doğruladıktan sonra davet kodunla bu eve katılır.</p><div id="invitation-result" role="status"></div>` : ""}</section></div>`
   );
 }
 function profile() {
@@ -613,7 +642,9 @@ document.addEventListener("click", async (event) => {
   if (action === "theme") {
     data.theme = data.theme === "dark" ? "light" : "dark";
     persist();
-    render();
+    applyAppearance();
+    syncThemeControls();
+    if (data.household) render();
   }
   if (action === "help")
     info(
@@ -627,7 +658,7 @@ document.addEventListener("click", async (event) => {
   }
 });
 document.addEventListener("change", (event) => {
-  if (event.target.id === "month-picker") {
+  if (event.target.id === "month-picker" || event.target.id === "mobile-month-picker") {
     month = event.target.value;
     render();
   }
@@ -796,8 +827,9 @@ function updateNotificationBadge() {
   );
 }
 function syncStatus(text) {
-  if ($("#sync-status").textContent !== text)
-    $("#sync-status").textContent = text;
+  const status = $("#sync-status");
+  if (status.textContent !== text) status.textContent = text;
+  status.hidden = text === "Ev ile bağlantı güncel";
 }
 function startSync() {
   const identity = `${data.meId}:${data.household.id}`;
@@ -1041,7 +1073,6 @@ async function loadWorkspace() {
     stopSync();
     $("#app-shell").hidden = true;
     $("#setup-shell").hidden = false;
-    $("#setup-name").textContent = result.me.name.split(" ")[0];
     hydrate();
     return;
   }
@@ -1155,9 +1186,9 @@ function setAuthMode(mode) {
   $("#forgot-password").hidden = mode !== "login";
   $(".auth-tabs").hidden = recovery;
   $("#auth-back").hidden = !recovery;
-  $("#auth-note").hidden = recovery;
-  $("#auth-verification").hidden = mode !== "login";
+  $("#auth-verification").hidden = true;
   $("#auth-title").textContent = config.title;
+  $("#auth-title").hidden = mode === "login";
   $("#auth-description").textContent =
     window.SoftHomeRemote && mode === "forgot"
       ? "E-posta adresini yaz. Sana şifre yenileme kodu gönderelim."
@@ -1175,13 +1206,10 @@ function setAuthMode(mode) {
   $("#auth-password").value = "";
   $("#auth-password").type = "password";
   $("#auth-password-confirm").value = "";
-  $("#toggle-password").textContent = "Göster";
+  $("#toggle-password").innerHTML = icon("eye");
   $("#toggle-password").setAttribute("aria-pressed", "false");
   $("#toggle-password").setAttribute("aria-label", "Şifreyi göster");
   $("#caps-lock-hint").hidden = true;
-  $("#auth-note").innerHTML = register
-    ? 'Zaten hesabın var mı? <button type="button" data-auth-mode="login">Giriş yap</button>'
-    : 'Henüz hesabın yok mu? <button type="button" data-auth-mode="register">Birlikte başlayalım</button>';
   for (const name of ["login", "register"]) {
     const tab = $("#" + name + "-tab");
     tab.classList.toggle("active", mode === name);
@@ -1260,7 +1288,7 @@ $("#toggle-password").addEventListener("click", () => {
   const input = $("#auth-password"),
     show = input.type === "password";
   input.type = show ? "text" : "password";
-  $("#toggle-password").textContent = show ? "Gizle" : "Göster";
+  $("#toggle-password").innerHTML = icon(show ? "eye-off" : "eye");
   $("#toggle-password").setAttribute("aria-pressed", String(show));
   $("#toggle-password").setAttribute(
     "aria-label",
@@ -1373,6 +1401,10 @@ $("#auth-form").addEventListener("submit", async (event) => {
       setAuthMode(result.requiresVerification ? "verify" : "reset-code");
       authMessage(result.message);
       $("#auth-code").focus();
+    } else if (mode === "register" && result?.authenticated) {
+      password.value = "";
+      await loadCsrf();
+      await loadWorkspace();
     } else if (mode === "login" || mode === "verify") {
       password.value = "";
       await loadCsrf();
