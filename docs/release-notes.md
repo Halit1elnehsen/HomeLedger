@@ -1,3 +1,9 @@
+HomeLedger 1.8.1
+
+- Profil ayarlarından ad ve e-posta değiştirme; e-posta Supabase doğrulamasından sonra güncellenir.
+- Android WebView, yalnızca uygulamanın HTTPS kökenini ve bu kökenden üretilen blob önizlemelerini içeride açar; diğer gezinme türlerini engeller.
+- Android uygulama sürümü 1.8.1 olarak yükseltildi.
+
 HomeLedger 1.6.0
 
 - Marka HomeLedger olarak güncellendi; yeni Yuva logosu PWA ve Android uygulama simgesine eklendi.

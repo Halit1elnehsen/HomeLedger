@@ -640,6 +640,20 @@
         <div id="info-content"></div>
       </dialog>
     </div>
+    <dialog id="offline-dialog" class="offline-dialog" aria-labelledby="offline-title" aria-describedby="offline-copy">
+      <section class="offline-sheet">
+        <span class="offline-handle" aria-hidden="true"></span>
+        <div class="offline-sheet-icon" data-icon="internet" aria-hidden="true"></div>
+        <p class="offline-sheet-kicker">HOMELEDGER · BAĞLANTI</p>
+        <h2 id="offline-title">Bağlantı kesildi</h2>
+        <p id="offline-copy" class="offline-sheet-copy"></p>
+        <p id="offline-status" class="offline-status" role="status" aria-live="polite"></p>
+        <div class="offline-sheet-actions">
+          <button class="button button-primary" id="offline-retry" type="button">Yeniden bağlan</button>
+          <button class="button button-secondary" id="offline-continue" type="button">Şimdilik devam et</button>
+        </div>
+      </section>
+    </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite" hidden>
       <span data-icon="check"></span><span id="toast-text"></span>
     </div>

@@ -166,12 +166,33 @@ public class MainActivity extends AppCompatActivity {
 
     private boolean isTrustedOrigin(Uri uri) {
         String scheme = uri.getScheme();
-        if ("blob".equals(scheme) || "data".equals(scheme)) return true; // receipt previews created by the page itself
+        if ("blob".equals(scheme)) {
+            String value = uri.toString();
+            if (value.startsWith("blob:https://appassets.androidplatform.net/")) return true;
+            if (BuildConfig.SOFT_HOME_URL.isEmpty()) return false;
+            Uri configured = Uri.parse(BuildConfig.SOFT_HOME_URL);
+            return value.startsWith("blob:" + httpsOrigin(configured) + "/");
+        }
         if (!"https".equals(scheme)) return false;
-        String host = uri.getHost();
-        if ("appassets.androidplatform.net".equals(host)) return true;
-        if (BuildConfig.SOFT_HOME_URL.isEmpty()) return false;
-        return host != null && host.equals(Uri.parse(BuildConfig.SOFT_HOME_URL).getHost());
+        Uri appAssets = Uri.parse("https://appassets.androidplatform.net");
+        if (sameHttpsOrigin(uri, appAssets)) return true;
+        return !BuildConfig.SOFT_HOME_URL.isEmpty()
+                && sameHttpsOrigin(uri, Uri.parse(BuildConfig.SOFT_HOME_URL));
+    }
+
+    private boolean sameHttpsOrigin(Uri left, Uri right) {
+        return "https".equals(left.getScheme()) && "https".equals(right.getScheme())
+                && left.getHost() != null && left.getHost().equalsIgnoreCase(right.getHost())
+                && effectiveHttpsPort(left) == effectiveHttpsPort(right);
+    }
+
+    private int effectiveHttpsPort(Uri uri) {
+        return uri.getPort() == -1 ? 443 : uri.getPort();
+    }
+
+    private String httpsOrigin(Uri uri) {
+        return "https://" + uri.getHost()
+                + (effectiveHttpsPort(uri) == 443 ? "" : ":" + effectiveHttpsPort(uri));
     }
 
     private void applySystemTheme(String theme) {

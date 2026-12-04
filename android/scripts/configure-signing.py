@@ -8,7 +8,7 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('backup_directory', type=Path, help='Private directory containing signing.json and the keystore')
-parser.add_argument('--repo', default='Halit1elnehsen/SoftHome')
+parser.add_argument('--repo', default='Halit1elnehsen/HomeLedger')
 args = parser.parse_args()
 folder = args.backup_directory.resolve()
 config = json.loads((folder / 'signing.json').read_text())

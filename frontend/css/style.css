@@ -1548,6 +1548,62 @@ legend {
 .info-body .button {
   margin-top: 20px;
 }
+.profile-edit-body {
+  display: grid;
+  gap: 22px;
+  color: var(--text);
+}
+.profile-edit-form {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.profile-edit-form:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.profile-edit-form label {
+  font-size: 14px;
+  font-weight: 700;
+}
+.profile-edit-form input {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0 14px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.profile-edit-form input:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary) 25%, transparent);
+  border-color: var(--primary);
+}
+.profile-edit-form .button {
+  justify-self: start;
+  margin-top: 4px;
+}
+.profile-edit-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.profile-edit-code-title {
+  margin: 0;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 21px;
+  font-weight: 700;
+}
+.profile-email-code-form input {
+  letter-spacing: 0.22em;
+  font-variant-numeric: tabular-nums;
+}
+.profile-email-code-form .button + .button {
+  margin-top: 0;
+}
 .detail-value {
   font-size: 38px;
   font-weight: 800;

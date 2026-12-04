@@ -227,6 +227,33 @@
       check(error);
       return {};
     }
+    if (path === "/api/auth/change-email" && method === "PUT") {
+      await session();
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+        throw failure("Geçerli bir e-posta adresi gir.");
+      const { data, error } = await client.auth.updateUser({ email });
+      check(error);
+      return { email: data.user?.new_email || email };
+    }
+    if (path === "/api/auth/verify-email-change" && method === "POST") {
+      await session();
+      const email = String(body.email || "").trim().toLowerCase();
+      const code = String(body.code || "").trim();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+        throw failure("Doğrulama e-posta adresi geçersiz.");
+      if (!/^\d{6}$/.test(code))
+        throw failure("E-postana gelen 6 haneli kodu gir.");
+      const { data, error } = await client.auth.verifyOtp({
+        email,
+        token: code,
+        type: "email_change",
+      });
+      check(error);
+      if (!data.user?.email || data.user.email.toLowerCase() !== email)
+        throw failure("E-posta değişikliği henüz tamamlanmadı. Gelen kutundaki gerekli doğrulamaları tamamla.");
+      return { email: data.user.email };
+    }
     if (path === "/api/auth/logout") {
       if (nativePushToken) {
         await client.rpc("softhome_unregister_push_token", {
@@ -288,6 +315,12 @@
         receiptUrl: e.hasReceipt ? "native-receipt:" + e.id : null,
       }));
       return data;
+    }
+    if (path === "/api/workspace/profile/name" && method === "PUT") {
+      const name = String(body.name || "").trim();
+      if (!name || name.length > 80)
+        throw failure("Ad soyad 1–80 karakter arasında olmalı.");
+      return rpc("softhome_update_profile_name", { profile_name: name });
     }
     if (path === "/api/workspace/notifications")
       return rpc("softhome_notifications");

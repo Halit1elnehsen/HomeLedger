@@ -19,7 +19,7 @@ that same home. Receipt photos and email addresses are never included.
 
    ```powershell
    $googleServicesJson = Get-Content -Raw .\android\app\google-services.json
-   gh secret set HOMELEDGER_FIREBASE_CONFIG_JSON --repo Halit1elnehsen/SoftHome --body "$googleServicesJson"
+   gh secret set HOMELEDGER_FIREBASE_CONFIG_JSON --repo Halit1elnehsen/HomeLedger --body "$googleServicesJson"
    Remove-Variable googleServicesJson
    ```
 

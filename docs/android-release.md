@@ -34,7 +34,7 @@ bash ./gradlew :app:assembleRelease :app:lintRelease
 
 ## GitHub Releases
 
-APK Git kaynak ağacında tutulmaz. [Releases](https://github.com/Halit1elnehsen/SoftHome/releases) içindeki sürümden **Assets → HomeLedger.apk** indir.
+APK Git kaynak ağacında tutulmaz. [HomeLedger Releases](https://github.com/Halit1elnehsen/HomeLedger/releases) sayfasından yayınlanan sürümü indir. Mevcut `v1.5.0` sürümünün dosya adı `SoftHome.apk`; yeni release workflow'u `HomeLedger.apk` üretir.
 
 `.github/workflows/android-release.yml` manuel yayın işidir. Önce GitHub → Settings → Secrets and variables → Actions içinde şu dört **Repository secret** oluştur:
 
@@ -46,10 +46,10 @@ APK Git kaynak ağacında tutulmaz. [Releases](https://github.com/Halit1elnehsen
 Yetkili bir `gh` oturumunda, özel yedeği açtığın klasörden bu dört değeri ekrana yazmadan kaydetmek için:
 
 ```bash
-python android/scripts/configure-signing.py /OZEL/YEDEK/KLASORU --repo Halit1elnehsen/SoftHome
+python android/scripts/configure-signing.py /OZEL/YEDEK/KLASORU --repo Halit1elnehsen/HomeLedger
 ```
 
-Bu işlem için GitHub bağlantısının Repository Secrets yazma yetkisi gerekir. Ardından **Actions → Signed Android release → Run workflow** seç, sürüm etiketini Android `versionName` ile eşleştir (`v1.7.0`). Bu sürüm için imza secret'larına ek olarak [Android bildirim kılavuzundaki](android-push-notifications.md) `HOMELEDGER_FIREBASE_CONFIG_JSON` secret'ı ve Supabase push ayarları gerekir. İş; testleri, Android lint'i ve imza doğrulamasını çalıştırır, APK'yı ve SHA-256 dosyasını Release'e yükler. Keystore ile Firebase yapılandırmasını job bitince runner'dan siler.
+Bu işlem için GitHub bağlantısının Repository Secrets yazma yetkisi gerekir. Ardından **Actions → Signed Android release → Run workflow** seç; etiketi Android `versionName` ile eşleştir (mevcut kaynak sürümü `v1.8.1`). İmza secret'larına ek olarak [Android bildirim kılavuzundaki](android-push-notifications.md) `HOMELEDGER_FIREBASE_CONFIG_JSON` secret'ı gerekir. İş; testleri, Android lint'i ve imza doğrulamasını çalıştırır, APK'yı ve SHA-256 dosyasını Release'e yükler. Keystore ile Firebase yapılandırmasını job bitince runner'dan siler.
 
 Yerelde hazır ve doğrulanmış bir APK da `gh release create ... HomeLedger.apk SHA256SUMS.txt` ile yüklenebilir. Kullanılan GitHub bağlantısı `uploads.github.com` adresine yetkili dosya yüklemeyi desteklemelidir. Başarısız yüklemeyi tamamlanmış dağıtım gibi değerlendirme.
 

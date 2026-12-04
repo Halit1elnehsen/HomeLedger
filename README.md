@@ -22,7 +22,7 @@ Giriş ekranı, HomeLedger'ın ortak yaşamı ve gider takibini tek yerde toplam
 - E-posta ile hesap oluşturma; Supabase e-posta doğrulaması açıksa **6 haneli kod** adımı, kapalıysa doğrudan ev kurulumuna geçiş. En az **8 karakterli** parola ile giriş ve parola kurtarma.
 - Harcama, kategori, bütçe ve fatura fotoğrafı kaydı; kuruş kaybetmeden eşit paylaşım.
 - Harcamayı ekleyen kişi veya ev yöneticisi harcamayı düzenleyebilir ve silebilir.
-- Profil içinden hesap silme; ev yöneticileri için ev adı ve bütçe ayarları.
+- Profil içinden ad/e-posta düzenleme ve hesap silme; ev yöneticileri için ev adı ve bütçe ayarları.
 - Uygulama açıkken ortak güncellemeler ve bildirim geçmişi; Android'de, izin verilmiş cihazlara uygulama kapalıyken de harcama push bildirimi. Firebase ve Supabase kurulum adımları için [Android bildirim kılavuzuna](docs/android-push-notifications.md) bak.
 - Ödeme takibi tekrar kayıtları önler; uygulama gerçek para transferi yapmaz.
 
@@ -46,11 +46,13 @@ cd android
 ./gradlew :app:assembleDebug
 ```
 
-Paket `android/app/build/outputs/apk/debug/app-debug.apk` konumunda oluşur. Release imzalama adımları için [Android release kılavuzuna](docs/android-release.md) bak. Yayınlanan APK'lar [GitHub Releases](https://github.com/Halit1elnehsen/SoftHome/releases) sayfasında tutulur.
+Paket `android/app/build/outputs/apk/debug/app-debug.apk` konumunda oluşur. Release imzalama adımları için [Android release kılavuzuna](docs/android-release.md) bak. Yayınlanan APK'lar [HomeLedger GitHub Releases](https://github.com/Halit1elnehsen/HomeLedger/releases) sayfasında tutulur.
 
 ## Veri ve arka uç
 
-Arka uç Supabase Auth ve PostgreSQL kullanır. SMTP parolası ve Supabase sunucu anahtarı uygulama paketine konmaz. Uygulama, çevrim içi kullanım için yapılandırılmış Supabase projesine ihtiyaç duyar.
+Arka uç Supabase Auth ve PostgreSQL kullanır. Doğrudan istemci tablo erişimi RLS ile kapalıdır; ev verileri oturumu doğrulayan ve ev kimliğini sunucuda belirleyen RPC'ler üzerinden okunur. Fatura deposu herkese açık değildir; dosya işlemleri erişim kontrolü yapan Edge Function üzerinden yürür. Service-role/secret anahtarları yalnızca sunucu ortamında tutulur; Android paketine konmaz. Para tutarları kayan noktalı (`float`) değil, iki basamaklı `numeric` ve kuruş `bigint` alanlarıyla işlenir.
+
+Canlı şemanın kaynak dosyaları `supabase/migrations/` altındadır. Eski `schema.sql` taslağı kullanılmamalıdır; mevcut tablo ve erişim modelinin açıklaması için [veritabanı şema notlarına](database_schema.md) bak.
 
 ## Geliştirici notları
 
