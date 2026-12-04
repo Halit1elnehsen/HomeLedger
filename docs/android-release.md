@@ -49,7 +49,7 @@ Yetkili bir `gh` oturumunda, özel yedeği açtığın klasörden bu dört değe
 python android/scripts/configure-signing.py /OZEL/YEDEK/KLASORU --repo Halit1elnehsen/SoftHome
 ```
 
-Bu işlem için GitHub bağlantısının Repository Secrets yazma yetkisi gerekir. Ardından **Actions → Signed Android release → Run workflow** seç, sürüm etiketini Android `versionName` ile eşleştir (`v1.6.0`). İş; testleri, Android lint'i ve imza doğrulamasını çalıştırır, APK'yı ve SHA-256 dosyasını Release'e yükler. Anahtarı job bitince runner'dan siler.
+Bu işlem için GitHub bağlantısının Repository Secrets yazma yetkisi gerekir. Ardından **Actions → Signed Android release → Run workflow** seç, sürüm etiketini Android `versionName` ile eşleştir (`v1.7.0`). Bu sürüm için imza secret'larına ek olarak [Android bildirim kılavuzundaki](android-push-notifications.md) `HOMELEDGER_FIREBASE_CONFIG_JSON` secret'ı ve Supabase push ayarları gerekir. İş; testleri, Android lint'i ve imza doğrulamasını çalıştırır, APK'yı ve SHA-256 dosyasını Release'e yükler. Keystore ile Firebase yapılandırmasını job bitince runner'dan siler.
 
 Yerelde hazır ve doğrulanmış bir APK da `gh release create ... HomeLedger.apk SHA256SUMS.txt` ile yüklenebilir. Kullanılan GitHub bağlantısı `uploads.github.com` adresine yetkili dosya yüklemeyi desteklemelidir. Başarısız yüklemeyi tamamlanmış dağıtım gibi değerlendirme.
 

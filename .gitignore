@@ -72,3 +72,4 @@ legacy/backend/SoftHome.Api/data/
 *.keystore
 android/keystore.properties
 signing-backup*/
+android/app/google-services.json

@@ -1160,6 +1160,22 @@ html[data-theme="dark"] .auth-card input { background: #2c241f; color: #f6ebdf; 
   .auth-card h2 { font-size: 30px; }
 }
 
+@media (max-width: 700px) {
+  .auth-home-visual {
+    display: block;
+    width: 100%;
+    margin: 14px 0 4px;
+  }
+
+  .auth-living-room {
+    width: 100%;
+    aspect-ratio: 2.45 / 1;
+    max-height: 160px;
+    object-fit: cover;
+    object-position: center 57%;
+  }
+}
+
 /* Theme switch is available before sign-in and household setup. */
 .auth-shell,
 .setup-shell { position: relative; }

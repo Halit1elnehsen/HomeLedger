@@ -1831,6 +1831,12 @@ legend {
   }
 }
 @media (max-width: 900px) {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
   .sidebar {
     display: none;
   }
@@ -2610,6 +2616,121 @@ h3,
 :root[data-theme="dark"] .button-primary,
 :root[data-theme="dark"] .toast,
 :root[data-theme="dark"] .filter-chip[aria-pressed="true"] { color: #2b211b; }
+
+/* Keep the shared app shell inside narrow Android WebView viewports. */
+@media (max-width: 900px) {
+  .workspace,
+  #main,
+  #page,
+  #page > *,
+  .overview-top,
+  .content-grid,
+  .transfer-panel,
+  .section-heading {
+    min-width: 0;
+  }
+
+  .topbar {
+    height: 64px;
+    gap: 5px;
+    padding: 0 12px;
+  }
+
+  .topbar .mobile-brand {
+    display: flex;
+    align-items: center;
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: 6px;
+    font-size: 16px;
+    letter-spacing: -0.55px;
+    white-space: nowrap;
+  }
+
+  .mobile-brand .brand-mark {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+  }
+
+  .mobile-brand .brand-mark svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .topbar-actions {
+    flex: 0 0 auto;
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .mobile-month-picker {
+    width: 96px;
+    min-width: 96px;
+    max-width: 96px;
+    min-height: 40px;
+    flex: 0 0 96px;
+    padding: 7px 20px 7px 8px;
+    background-position: right 6px center;
+    font-size: 11px;
+  }
+
+  .topbar-actions .icon-button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+  }
+
+  main {
+    padding: 18px 16px calc(100px + env(safe-area-inset-bottom));
+  }
+
+  .page-heading h1 {
+    font-size: clamp(1.8rem, 8vw, 2.4rem);
+    overflow-wrap: anywhere;
+  }
+
+  .section-heading {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .settlement-first {
+    padding: 18px 16px;
+  }
+
+  .settlement-first .section-heading {
+    margin-bottom: 8px;
+  }
+
+  .settlement-first .success-state {
+    padding: 18px 8px 12px;
+  }
+
+  .settlement-first .success-state svg {
+    width: 28px;
+    height: 28px;
+    margin-bottom: 7px;
+  }
+}
+
+@media (max-width: 700px) {
+  .filter-chips {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 375px) {
+  .workspace .topbar { padding-right: 9px; padding-left: 9px; gap: 4px; }
+  .topbar .mobile-brand { gap: 4px; font-size: 13px; letter-spacing: -0.8px; }
+  .mobile-brand .brand-mark { width: 24px; height: 24px; flex-basis: 24px; }
+  .mobile-month-picker { width: 88px; min-width: 88px; max-width: 88px; flex-basis: 88px; }
+  .topbar-actions { gap: 3px; }
+  main { padding-right: 14px; padding-left: 14px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .button-primary,
   .mobile-add::after { transition: none; }

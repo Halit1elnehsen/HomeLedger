@@ -23,7 +23,7 @@ Giriş ekranı, HomeLedger'ın ortak yaşamı ve gider takibini tek yerde toplam
 - Harcama, kategori, bütçe ve fatura fotoğrafı kaydı; kuruş kaybetmeden eşit paylaşım.
 - Harcamayı ekleyen kişi veya ev yöneticisi harcamayı düzenleyebilir ve silebilir.
 - Profil içinden hesap silme; ev yöneticileri için ev adı ve bütçe ayarları.
-- Uygulama açıkken ortak güncellemeler ve bildirim geçmişi. Uygulama kapalıyken sistem push bildirimi bu sürümde yoktur.
+- Uygulama açıkken ortak güncellemeler ve bildirim geçmişi; Android'de, izin verilmiş cihazlara uygulama kapalıyken de harcama push bildirimi. Firebase ve Supabase kurulum adımları için [Android bildirim kılavuzuna](docs/android-push-notifications.md) bak.
 - Ödeme takibi tekrar kayıtları önler; uygulama gerçek para transferi yapmaz.
 
 ## Yerelde çalıştırma ve Android derlemesi
@@ -39,7 +39,7 @@ python -m http.server 4173
 
 Ardından `http://127.0.0.1:4173` adresini aç. Android varlıkları, `npm run build --prefix frontend` çalışırken `android/app/src/main/assets/` içine eşitlenir.
 
-Debug APK derlemek için Java 17 ve Android SDK 34 gerekir:
+Debug APK derlemek için Java 17 ve Android SDK 34 gerekir. Push bildirimlerini etkinleştiren release APK için [Firebase ve Supabase kurulumunu](docs/android-push-notifications.md) önce tamamla:
 
 ```bash
 cd android
@@ -56,6 +56,7 @@ Arka uç Supabase Auth ve PostgreSQL kullanır. SMTP parolası ve Supabase sunuc
 
 - Ürün incelemesi ve yol haritası: [docs/product-review.md](docs/product-review.md)
 - İmza ve release bilgileri: [docs/android-release.md](docs/android-release.md)
+- Android harcama push bildirimleri: [docs/android-push-notifications.md](docs/android-push-notifications.md)
 - Eski .NET uygulaması arşivlenmiştir: [legacy/README.md](legacy/README.md)
 
 Ön yüz testleri: `npm ci --prefix tests/frontend && npm test --prefix tests/frontend`. PostgreSQL geçiş testleri ve arşivlenmiş .NET testleri için ilgili proje klasörlerindeki yönergeleri kullan.

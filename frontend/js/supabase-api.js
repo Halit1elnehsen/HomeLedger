@@ -20,7 +20,10 @@
   let channel = null,
     subscriptionGeneration = 0,
     recoveryVerifiedEmail = "",
-    receiptBlob = "";
+    receiptBlob = "",
+    nativePushToken = "",
+    registeredPushIdentity = "",
+    pushRegistration = null;
   const failure = (message, status = 400) =>
     Object.assign(new Error(message), { status });
   function check(error) {
@@ -67,7 +70,38 @@
     const { data, error } = await client.auth.getSession();
     check(error);
     if (!data.session) throw failure("Giriş yapman gerekiyor.", 401);
+    root.SoftHomeNative?.enableExpenseNotifications?.();
+    if (nativePushToken) void syncPushToken(data.session);
     return data.session;
+  }
+  async function syncPushToken(currentSession) {
+    const identity = currentSession.user.id + ":" + nativePushToken;
+    if (!nativePushToken || registeredPushIdentity === identity || pushRegistration)
+      return;
+    pushRegistration = client.rpc("softhome_register_push_token", {
+      device_token: nativePushToken,
+    }).then(({ error }) => {
+      if (!error) registeredPushIdentity = identity;
+    }).catch(() => {}).finally(() => { pushRegistration = null; });
+    await pushRegistration;
+  }
+  root.HomeLedgerPushToken = (token) => {
+    nativePushToken = String(token || "");
+    registeredPushIdentity = "";
+    void client.auth.getSession().then(({ data }) => {
+      if (data.session) return syncPushToken(data.session);
+    }).catch(() => {});
+  };
+  async function notifyExpense(expenseId) {
+    if (!Number.isInteger(Number(expenseId))) return;
+    try {
+      const { error } = await client.functions.invoke("softhome-push", {
+        body: { expenseId: Number(expenseId) },
+      });
+      if (error) console.warn("Expense push could not be sent.");
+    } catch {
+      // Expense saving remains successful if push delivery is temporarily unavailable.
+    }
   }
   async function rpc(name, args = {}) {
     await session();
@@ -194,6 +228,12 @@
       return {};
     }
     if (path === "/api/auth/logout") {
+      if (nativePushToken) {
+        await client.rpc("softhome_unregister_push_token", {
+          device_token: nativePushToken,
+        }).catch(() => {});
+        registeredPushIdentity = "";
+      }
       const { error } = await client.auth.signOut({ scope: "local" });
       check(error);
       return null;
@@ -275,13 +315,17 @@
         const upload = new FormData();
         upload.set("payload", body.get("payload"));
         upload.set("receipt", await compact(file));
-        return edge("POST", upload);
+        const result = await edge("POST", upload);
+        await notifyExpense(result?.id);
+        return result;
       }
-      return rpc("softhome_create_expense", {
+      const result = await rpc("softhome_create_expense", {
         payload: JSON.parse(body.get("payload")),
         receipt_path: null,
         receipt_mime: null,
       });
+      await notifyExpense(result?.id);
+      return result;
     }
     if (path === "/api/account" && method === "DELETE") {
       await edge("DELETE");

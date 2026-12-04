@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag matching android/app/build.gradle (for example v1.4.1)'
+        description: 'Release tag matching android/app/build.gradle (for example v1.7.0)'
         required: true
-      default: v1.6.0
+      default: v1.7.0
 
 permissions:
   contents: write
@@ -30,6 +30,13 @@ jobs:
           java-version: '17'
       - name: Set up Android SDK tools
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+      - name: Add Firebase Android configuration
+        env:
+          HOMELEDGER_FIREBASE_CONFIG_JSON: ${{ secrets.HOMELEDGER_FIREBASE_CONFIG_JSON }}
+        run: |
+          test -n "$HOMELEDGER_FIREBASE_CONFIG_JSON" || { echo 'Configure HOMELEDGER_FIREBASE_CONFIG_JSON from docs/android-push-notifications.md first.'; exit 1; }
+          umask 077
+          printf '%s' "$HOMELEDGER_FIREBASE_CONFIG_JSON" > android/app/google-services.json
       - name: Validate release version
         env:
           RELEASE_TAG: ${{ inputs.tag }}
@@ -84,4 +91,4 @@ jobs:
           fi
       - name: Remove runner signing key
         if: always()
-        run: rm -f "$RUNNER_TEMP/softhome-release.keystore"
+        run: rm -f "$RUNNER_TEMP/softhome-release.keystore" android/app/google-services.json
