@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.SoftHome.Base" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="android:windowBackground">#f4f6f2</item>
-        <item name="android:statusBarColor">#f4f6f2</item>
+        <item name="android:windowBackground">#fcf4e8</item>
+        <item name="android:statusBarColor">#fcf4e8</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:navigationBarColor">#fbfcfa</item>
+        <item name="android:navigationBarColor">#fffaf2</item>
     </style>
     <style name="Theme.SoftHome" parent="Theme.SoftHome.Base" />
 </resources>

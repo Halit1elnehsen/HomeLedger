@@ -1,34 +1,38 @@
 # HomeLedger
 
-**Ev arkadaşları için ortak gider ve bakiye takibi.**
-
-HomeLedger, evdeki harcamaları ve hesaplaşmaları tek yerde toplar. Herkes kendi hesabıyla giriş yapar; ev yöneticisi olan veya davet koduyla katılan kişiler ortak ev özetini ve harcamaları görür. Kişisel bakiye ise oturum açan kişinin payını gösterir.
+**Ev arkadaşlarının ortak giderlerini, harcamaları ve hesaplaşmaları birlikte takip etmesi için.** Herkes kendi hesabıyla giriş yapar; ev kurabilir veya davet koduyla var olan eve katılabilir.
 
 ## Arayüz
 
-Giriş ekranı, HomeLedger'ın ortak yaşamı ve gider takibini tek yerde toplama yaklaşımını gösterir:
-
 ![HomeLedger giriş ekranı](docs/images/homeledger-login.jpg)
 
-- Giriş ve kayıt ekranlarında krem, kahve ve turuncu tonları; masaüstünde bölünmüş, telefonda tek sütunlu düzen.
-- Kayıttan sonra iki seçenek: yeni ev kurmak veya ev arkadaşının davet koduyla katılmak. Herkesin ev yöneticisi olması gerekmez.
-- Açık/koyu tema seçimi girişte, ev kurulumunda ve uygulama içindeki üst çubukta bulunur.
-- Ev özeti ortak toplam gideri ve bütçeyi; kişisel bakiye alanı kullanıcıya ait payı gösterir.
-- Harcamalar sayfasında arama ve kategori filtreleri; belirgin tek bir harcama ekleme düğmesi.
-- Yerel Manrope yazı tipi, mobil gezinme çubuğu ve Android WebView ile uyumlu düzen.
+Krem, kahve ve turuncu renkler ürünün ortak görsel dilini oluşturur. Ev özeti ortak toplamı, kişisel bakiye ise yalnızca oturum açan kişinin payını gösterir.
 
 ## Özellikler
 
-- E-posta ile hesap oluşturma; Supabase e-posta doğrulaması açıksa **6 haneli kod** adımı, kapalıysa doğrudan ev kurulumuna geçiş. En az **8 karakterli** parola ile giriş ve parola kurtarma.
-- Harcama, kategori, bütçe ve fatura fotoğrafı kaydı; kuruş kaybetmeden eşit paylaşım.
-- Harcamayı ekleyen kişi veya ev yöneticisi harcamayı düzenleyebilir ve silebilir.
-- Profil içinden ad/e-posta düzenleme ve hesap silme; ev yöneticileri için ev adı ve bütçe ayarları.
-- Uygulama açıkken ortak güncellemeler ve bildirim geçmişi; Android'de, izin verilmiş cihazlara uygulama kapalıyken de harcama push bildirimi. Firebase ve Supabase kurulum adımları için [Android bildirim kılavuzuna](docs/android-push-notifications.md) bak.
-- Ödeme takibi tekrar kayıtları önler; uygulama gerçek para transferi yapmaz.
+- E-posta ile kayıt ve giriş; doğrulama açıksa 6 haneli kod.
+- Yeni ev kurma veya davet koduyla mevcut eve katılma.
+- Harcama ve fatura fotoğrafı ekleme, düzenleme, arama ve kategoriye göre süzme.
+- Harcamaları ev arkadaşları arasında eşit paylaşma ve kimin kime ödeme yapacağını görme.
+- Profil, tema, ev ayarları ve bildirim tercihleri.
+- Android'de, izin verildiğinde uygulama kapalıyken yeni harcama bildirimi.
+- Uygulama içi değişikliklerde ortak ev özetinin güncellenmesi.
 
-## Yerelde çalıştırma ve Android derlemesi
+## Proje yapısı
 
-Ön yüzü yerelde açmak için:
+| Bölüm | Teknoloji | Konum | Görevi |
+|---|---|---|---|
+| Android uygulaması | Flutter / Dart | `mobile/` | Yerel Android arayüzü, kamera ve push bildirimleri |
+| Web uygulaması ve PWA | HTML / CSS / JavaScript | `frontend/` | Tarayıcı sürümü |
+| Veri ve sunucu işlemleri | Supabase, PostgreSQL / SQL, Edge Functions / TypeScript | `supabase/` | Giriş, erişim kuralları ve ortak kayıtlar |
+| Eski Android WebView | Java / Android | `android/` | Önceki sürüm ve Android imza geçiş araçları; yeni Android derlemesinde kullanılmaz |
+| Eski .NET uygulaması | C# | `legacy/` | Arşiv; HomeLedger'ın güncel uygulaması değildir |
+
+Flutter'a geçiş, mevcut Supabase hesabını veya veritabanını değiştirmez. Android paket kimliği `com.softhome.app` olarak korunur; yayımlanacak güncellemenin aynı Android imza anahtarıyla imzalanması gerekir. Eski Java/WebView kaynakları ve arşivler geri dönüş için depoda tutulur.
+
+## Yerelde çalıştırma
+
+### Web
 
 ```bash
 npm ci --prefix frontend
@@ -37,28 +41,48 @@ cd frontend
 python -m http.server 4173
 ```
 
-Ardından `http://127.0.0.1:4173` adresini aç. Android varlıkları, `npm run build --prefix frontend` çalışırken `android/app/src/main/assets/` içine eşitlenir.
+Tarayıcıda `http://127.0.0.1:4173` adresini aç.
 
-Debug APK derlemek için Java 17 ve Android SDK 34 gerekir. Push bildirimlerini etkinleştiren release APK için [Firebase ve Supabase kurulumunu](docs/android-push-notifications.md) önce tamamla:
+### Android / Flutter
+
+Flutter 3.44.8, Java 17 ve Android SDK gerekir. Telefonu USB ile bağla veya Android emülatörü aç:
 
 ```bash
-cd android
-./gradlew :app:assembleDebug
+cd mobile
+flutter pub get
+flutter analyze
+flutter devices
+flutter run -d CİHAZ_KİMLİĞİ
 ```
 
-Paket `android/app/build/outputs/apk/debug/app-debug.apk` konumunda oluşur. Release imzalama adımları için [Android release kılavuzuna](docs/android-release.md) bak. Yayınlanan APK'lar [HomeLedger GitHub Releases](https://github.com/Halit1elnehsen/HomeLedger/releases) sayfasında tutulur.
+Yerel debug APK'sı üretmek için `mobile/` içinden:
 
-## Veri ve arka uç
+```bash
+flutter build apk --debug
+```
 
-Arka uç Supabase Auth ve PostgreSQL kullanır. Doğrudan istemci tablo erişimi RLS ile kapalıdır; ev verileri oturumu doğrulayan ve ev kimliğini sunucuda belirleyen RPC'ler üzerinden okunur. Fatura deposu herkese açık değildir; dosya işlemleri erişim kontrolü yapan Edge Function üzerinden yürür. Service-role/secret anahtarları yalnızca sunucu ortamında tutulur; Android paketine konmaz. Para tutarları kayan noktalı (`float`) değil, iki basamaklı `numeric` ve kuruş `bigint` alanlarıyla işlenir.
+APK `mobile/build/app/outputs/flutter-apk/app-debug.apk` konumuna çıkar. Release APK'sı yerelde veya GitHub Actions üzerinden alınabilir; imza bilgileri için [Android release kılavuzuna](docs/android-release.md) bak.
 
-Canlı şemanın kaynak dosyaları `supabase/migrations/` altındadır. Eski `schema.sql` taslağı kullanılmamalıdır; mevcut tablo ve erişim modelinin açıklaması için [veritabanı şema notlarına](database_schema.md) bak.
+## Firebase bildirim ayarı
 
-## Geliştirici notları
+Push bildirimlerini açmak için Firebase Android uygulamasının paket adı `com.softhome.app` olmalı. Firebase'den indirilen `google-services.json` dosyasını `mobile/android/app/google-services.json` konumuna koy. Dosya `.gitignore` içindedir ve depoya eklenmemelidir. Firebase kurulum ayrıntıları [Android bildirim kılavuzunda](docs/android-push-notifications.md) bulunur.
 
-- Ürün incelemesi ve yol haritası: [docs/product-review.md](docs/product-review.md)
-- İmza ve release bilgileri: [docs/android-release.md](docs/android-release.md)
-- Android harcama push bildirimleri: [docs/android-push-notifications.md](docs/android-push-notifications.md)
-- Eski .NET uygulaması arşivlenmiştir: [legacy/README.md](legacy/README.md)
+Uygulama, Supabase'in herkese açık istemci anahtarıyla çalışır. `service_role` anahtarı, Firebase servis hesabı anahtarı veya imzalama parolası Flutter kaynaklarına, APK'ya ya da Git'e konmaz.
 
-Ön yüz testleri: `npm ci --prefix tests/frontend && npm test --prefix tests/frontend`. PostgreSQL geçiş testleri ve arşivlenmiş .NET testleri için ilgili proje klasörlerindeki yönergeleri kullan.
+## Veri ve güvenlik
+
+Supabase Auth girişleri yönetir. Ev verileri, oturumu doğrulayan veritabanı RPC'leri ve RLS ile korunur. Fatura deposu herkese açık değildir; erişim Edge Function üzerinden denetlenir. Para hesapları kayan noktalı sayılar yerine kuruş ve sabit hassasiyetli değerlerle yapılır.
+
+Canlı şemanın kaynakları `supabase/migrations/` içindedir. `schema.sql` eski taslaktır. Yeni migration'lar yerelde gözden geçirilmeden canlı veritabanına uygulanmamalıdır. Yeni Flutter istemcisi de mevcut Auth, RPC ve Edge Function sözleşmelerini kullanır.
+
+## Geliştirici belgeleri
+
+- [Android bildirimleri](docs/android-push-notifications.md)
+- [Android release ve imza](docs/android-release.md)
+- [Veritabanı şema notları](database_schema.md)
+- [Ürün incelemesi](docs/product-review.md)
+- [Arşivlenmiş .NET uygulaması](legacy/README.md)
+
+## GitHub Releases
+
+Dağıtılan APK'lar [HomeLedger Releases](https://github.com/Halit1elnehsen/HomeLedger/releases) sayfasında tutulur. Bu çalışma alanındaki kod ve migration'lar canlı ortama veya GitHub'a kendiliğinden gönderilmez.

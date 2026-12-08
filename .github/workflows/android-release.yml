@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag matching android/app/build.gradle (for example v1.8.3)'
+        description: 'Release tag matching mobile/pubspec.yaml (for example v1.9.0)'
         required: true
-      default: v1.8.3
+        default: v1.9.0
 
 permissions:
   contents: write
@@ -18,7 +18,7 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -28,27 +28,42 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Android SDK tools
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.44.8
+          cache: true
+
       - name: Add Firebase Android configuration
         env:
           HOMELEDGER_FIREBASE_CONFIG_JSON: ${{ secrets.HOMELEDGER_FIREBASE_CONFIG_JSON }}
         run: |
           test -n "$HOMELEDGER_FIREBASE_CONFIG_JSON" || { echo 'Configure HOMELEDGER_FIREBASE_CONFIG_JSON from docs/android-push-notifications.md first.'; exit 1; }
+          python - <<'PYTHON'
+          import json,os
+          data=json.loads(os.environ['HOMELEDGER_FIREBASE_CONFIG_JSON'])
+          packages=[item.get('client_info',{}).get('android_client_info',{}).get('package_name') for item in data.get('client',[])]
+          if 'com.softhome.app' not in packages:
+              raise SystemExit('Firebase config must contain Android package com.softhome.app')
+          PYTHON
           umask 077
-          printf '%s' "$HOMELEDGER_FIREBASE_CONFIG_JSON" > android/app/google-services.json
+          printf '%s' "$HOMELEDGER_FIREBASE_CONFIG_JSON" > mobile/android/app/google-services.json
+
       - name: Validate release version
         env:
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
           python - <<'PYTHON'
           import os,re,pathlib
+          text=pathlib.Path('mobile/pubspec.yaml').read_text()
+          version=re.search(r'^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+(\d+)',text,re.M).group(1)
           tag=os.environ['RELEASE_TAG']
-          version=re.search(r'versionName "([^"]+)"',pathlib.Path('android/app/build.gradle').read_text()).group(1)
           if not re.fullmatch(r'v\d+\.\d+\.\d+',tag) or tag!='v'+version:
-              raise SystemExit('Release tag must match Android versionName')
+              raise SystemExit('Release tag must match mobile/pubspec.yaml version')
           PYTHON
-      - name: Test and bundle frontend
+
+      - name: Check web app and existing backend workflows
         run: |
           npm ci --prefix frontend
           npm ci --prefix tests/frontend
@@ -56,31 +71,47 @@ jobs:
           npm test --prefix tests/frontend
           npm test --prefix tests/postgres
           npm run build --prefix frontend
-      - name: Prepare Android platform
-        run: sdkmanager 'platforms;android-34' 'build-tools;35.0.0'
+
+      - name: Prepare Android SDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+
       - name: Decode private signing key
         env:
           SOFTHOME_KEYSTORE_BASE64: ${{ secrets.SOFTHOME_KEYSTORE_BASE64 }}
         run: |
           test -n "$SOFTHOME_KEYSTORE_BASE64" || { echo 'Configure the four signing Secrets from docs/android-release.md first.'; exit 1; }
           umask 077
-          printf '%s' "$SOFTHOME_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/softhome-release.keystore"
-      - name: Build signed release and run Android lint
-        working-directory: android
+          printf '%s' "$SOFTHOME_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/homeledger-release.keystore"
+
+      - name: Analyze and build signed Flutter APK
+        working-directory: mobile
         env:
-          SOFTHOME_KEYSTORE_PATH: ${{ runner.temp }}/softhome-release.keystore
+          SOFTHOME_KEYSTORE_PATH: ${{ runner.temp }}/homeledger-release.keystore
           SOFTHOME_KEYSTORE_PASSWORD: ${{ secrets.SOFTHOME_KEYSTORE_PASSWORD }}
           SOFTHOME_KEY_ALIAS: ${{ secrets.SOFTHOME_KEY_ALIAS }}
           SOFTHOME_KEY_PASSWORD: ${{ secrets.SOFTHOME_KEY_PASSWORD }}
-        run: bash ./gradlew :app:assembleRelease :app:lintRelease --no-daemon
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter build apk --release
+
+      - name: Run Android release lint
+        working-directory: mobile/android
+        env:
+          SOFTHOME_KEYSTORE_PATH: ${{ runner.temp }}/homeledger-release.keystore
+          SOFTHOME_KEYSTORE_PASSWORD: ${{ secrets.SOFTHOME_KEYSTORE_PASSWORD }}
+          SOFTHOME_KEY_ALIAS: ${{ secrets.SOFTHOME_KEY_ALIAS }}
+          SOFTHOME_KEY_PASSWORD: ${{ secrets.SOFTHOME_KEY_PASSWORD }}
+        run: ./gradlew :app:lintRelease --no-daemon
+
       - name: Publish APK to Releases
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
           mkdir -p release-output
-          cp android/app/build/outputs/apk/release/app-release.apk release-output/HomeLedger.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose release-output/HomeLedger.apk
+          cp mobile/build/app/outputs/flutter-apk/app-release.apk release-output/HomeLedger.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose release-output/HomeLedger.apk
           (cd release-output && sha256sum HomeLedger.apk > SHA256SUMS.txt)
           if draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null); then
             test "$draft" = true || { echo 'This release is already published; use a new Android version and tag.'; exit 1; }
@@ -89,6 +120,7 @@ jobs:
           else
             gh release create "$RELEASE_TAG" release-output/HomeLedger.apk release-output/SHA256SUMS.txt --target "$GITHUB_SHA" --title "HomeLedger $RELEASE_TAG" --notes-file docs/release-notes.md
           fi
-      - name: Remove runner signing key
+
+      - name: Remove runner signing material
         if: always()
-        run: rm -f "$RUNNER_TEMP/softhome-release.keystore" android/app/google-services.json
+        run: rm -f "$RUNNER_TEMP/homeledger-release.keystore" mobile/android/app/google-services.json

@@ -54,7 +54,7 @@ test("The creator or house manager can edit an expense and the form is prefilled
     assert.equal(w.document.querySelector("#expense-name").value, "Market");
     assert.equal(w.document.querySelector("#expense-amount").value, "100,01");
     assert.equal(w.document.querySelector("#expense-date").value, month + "-05");
-    assert.equal(w.document.querySelector(".receipt-field").hidden, true);
+    assert.equal(w.document.querySelector(".receipt-field").hidden, false);
     w.document.querySelector("#expense-amount").value = "120,50";
     w.document.querySelector("#expense-form").dispatchEvent(new w.Event("submit", { cancelable: true, bubbles: true }));
     await until(() => requests.length === 1);

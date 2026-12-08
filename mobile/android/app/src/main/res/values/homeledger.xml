@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="homeledger_cream">#FFF7EC</color>
+    <color name="homeledger_orange">#F3A153</color>
+    <string name="homeledger_app_name">HomeLedger</string>
+</resources>

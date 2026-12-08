@@ -1,3 +1,11 @@
+HomeLedger 1.9.0
+
+- Android arayüzü aynı Supabase hesabı ve ev verilerini kullanan Flutter/Dart istemcisine taşındı; eski Android WebView kaynakları geri dönüş için tutuldu.
+- Bildirim kanalı ve marka renkli açılış/simge eklendi; Android hedef SDK 36'ya yükseltildi.
+- Issue #28 için evden ayrılan kişilerin geçmiş hesapları korundu, ödeme ayı UTC sınırlarında hesaplanıyor, yinelenen ödeme istekleri güvenli hale getirildi ve hesap silme tekrarı desteklendi.
+- Web PWA korunarak README ve Android yayın yönergeleri güncellendi.
+- Yeni veritabanı migration'ı kaynakta bulunur; bu release akışı canlı veritabanına migration uygulamaz.
+
 HomeLedger 1.8.1
 
 - Profil ayarlarından ad ve e-posta değiştirme; e-posta Supabase doğrulamasından sonra güncellenir.

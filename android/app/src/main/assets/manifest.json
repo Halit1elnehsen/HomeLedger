@@ -2,7 +2,8 @@
   "name": "HomeLedger",
   "short_name": "HomeLedger",
   "description": "Ortak Ev Bütçe ve Gider Takibi",
-  "start_url": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#faf4e9",
   "theme_color": "#3d291f",
@@ -11,6 +12,18 @@
       "src": "icons/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

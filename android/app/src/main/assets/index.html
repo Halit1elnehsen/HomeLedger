@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://stcvyvqejczrlbbbzsxm.supabase.co wss://stcvyvqejczrlbbbzsxm.supabase.co; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://stcvyvqejczrlbbbzsxm.supabase.co; connect-src 'self' https://stcvyvqejczrlbbbzsxm.supabase.co wss://stcvyvqejczrlbbbzsxm.supabase.co; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"
     />
     <meta name="theme-color" content="#3d291f" />
     <meta
@@ -254,9 +254,9 @@
                 autocomplete="name"
                 maxlength="80"
                 placeholder="Adın Soyadın"
-                aria-describedby="name-error"
+                aria-describedby="auth-name-error"
               />
-              <p id="name-error" class="auth-field-error" hidden></p>
+              <p id="auth-name-error" class="auth-field-error" hidden></p>
             </div>
             <div id="email-group">
               <label for="auth-email">E-posta adresi</label>
@@ -536,12 +536,12 @@
           <label for="expense-name">Ne için harcandı?</label
           ><input
             id="expense-name"
-            aria-describedby="name-error"
+            aria-describedby="expense-name-error"
             name="name"
             placeholder="Örn. haftalık market alışverişi"
             maxlength="80"
             required
-          /><small class="field-error" id="name-error"></small>
+          /><small class="field-error" id="expense-name-error"></small>
           <div class="form-pair">
             <div>
               <label for="expense-amount">Tutar</label>
@@ -587,6 +587,9 @@
             <label class="receipt-picker" for="expense-receipt"
               ><span data-icon="receipt"></span><strong>Fotoğraf seç</strong
               ><span>JPEG, PNG veya WebP · Büyük fotoğraflar otomatik küçültülür</span></label
+            >
+            <small class="section-note" id="receipt-existing" hidden
+              >Mevcut fatura korunur. Yeni bir fotoğraf seçersen onunla değiştirilir.</small
             >
             <input
               type="file"

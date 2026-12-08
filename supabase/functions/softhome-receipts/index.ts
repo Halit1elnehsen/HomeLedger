@@ -13,6 +13,19 @@ const admin = createClient(url, secret, {
 const bucket = "softhome-receipts";
 const mimeTypes = ["image/jpeg", "image/png", "image/webp"];
 const maxFile = 1048576;
+const configuredOrigins = new Set(
+  (Deno.env.get("ALLOWED_ORIGINS") || "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter((value) => {
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === "https:" && parsed.origin === value;
+      } catch {
+        return false;
+      }
+    }),
+);
 
 class RequestError extends Error {
   constructor(
@@ -67,7 +80,8 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin") || "";
   const allowed =
     origin === "https://appassets.androidplatform.net" ||
-    /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
+    /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin) ||
+    configuredOrigins.has(origin);
   const headers: Record<string, string> = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
@@ -100,27 +114,56 @@ Deno.serve(async (req: Request) => {
     const checked = await user.auth.getUser(auth.slice(7));
     if (checked.error || !checked.data.user?.email_confirmed_at)
       throw new RequestError("Giriş yapman gerekiyor.", 401);
-    const context = await user.rpc("softhome_context");
-    if (context.error)
-      throw new RequestError("Oturumun sona erdi. Tekrar giriş yap.", 401);
     const idText = new URL(req.url).searchParams.get("expenseId");
     const id = idText && /^\d+$/.test(idText) ? Number(idText) : null;
     if (req.method === "DELETE") {
-      // With expenseId: delete one expense and its photo. Without: delete the account.
-      const removal = id
-        ? await user.rpc("softhome_delete_expense", { expense_id: id })
-        : await user.rpc("softhome_delete_account");
-      if (removal.error)
-        throw new RequestError(
-          /^[24]/.test(removal.error.code || "")
-            ? removal.error.message
-            : "İşlem tamamlanamadı. Tekrar dene.",
-          removal.error.code === "42501" ? 403 : 400,
+      let files: string[] = [];
+      if (id) {
+        const removal = await user.rpc("softhome_delete_expense", {
+          expense_id: id,
+        });
+        if (removal.error)
+          throw new RequestError(
+            /^[24]/.test(removal.error.code || "")
+              ? removal.error.message
+              : "İşlem tamamlanamadı. Tekrar dene.",
+            removal.error.code === "42501" ? 403 : 400,
+          );
+        files = [removal.data?.path].filter(
+          (p: unknown): p is string => typeof p === "string",
         );
-      const files: string[] = (
-        id ? [removal.data?.path] : removal.data?.paths || []
-      ).filter((p: unknown): p is string => typeof p === "string");
-      if (files.length) await admin.storage.from(bucket).remove(files);
+      } else {
+        // Remove the only member's private receipts before committing account
+        // anonymization. A failed storage call leaves the account retryable.
+        const prepared = await user.rpc("softhome_account_deletion_receipts");
+        if (prepared.error)
+          throw new RequestError(
+            prepared.error.message || "Hesap silme başlatılamadı.",
+            prepared.error.code === "42501" ? 403 : 400,
+          );
+        files = (prepared.data?.paths || []).filter(
+          (p: unknown): p is string => typeof p === "string",
+        );
+        if (files.length) {
+          const removed = await admin.storage.from(bucket).remove(files);
+          if (removed.error)
+            throw new RequestError(
+              "Fatura fotoğrafları temizlenemedi. Hesabın korunuyor; tekrar dene.",
+              503,
+            );
+        }
+        const removal = await user.rpc("softhome_delete_account");
+        if (removal.error)
+          throw new RequestError(
+            removal.error.message || "Hesap silme tamamlanamadı.",
+            removal.error.code === "42501" ? 403 : 400,
+          );
+      }
+      if (id && files.length) {
+        const removed = await admin.storage.from(bucket).remove(files);
+        if (removed.error)
+          throw new RequestError("Fatura fotoğrafı silinemedi.", 503);
+      }
       if (!id) {
         const gone = await admin.auth.admin.deleteUser(checked.data.user.id);
         if (gone.error)
@@ -131,6 +174,9 @@ Deno.serve(async (req: Request) => {
       }
       return new Response(null, { status: 204, headers });
     }
+    const context = await user.rpc("softhome_context");
+    if (context.error)
+      throw new RequestError("Oturumun sona erdi. Tekrar giriş yap.", 401);
     if (req.method === "GET") {
       if (!id) throw new RequestError("Fatura seç.");
       const { data, error } = await user.rpc("softhome_receipt_info", {

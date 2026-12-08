@@ -56,7 +56,12 @@
       throw failure(error.message || "Bu işlem için yetkin yok.", 403);
     if (code.startsWith("22"))
       throw failure(error.message || "Girdiğin bilgileri kontrol et.");
-    if (error.status >= 500 || /email|smtp|mail/i.test(error.message || ""))
+    if (error.status >= 500)
+      throw failure(
+        "HomeLedger sunucusu şu anda yanıt veremiyor. Biraz sonra tekrar dene.",
+        503,
+      );
+    if (/smtp|mail provider|email delivery/i.test(error.message || ""))
       throw failure(
         "E-posta gönderilemedi. Biraz sonra yeniden dene; ev yöneticisi e-posta ayarlarını kontrol edebilir.",
         503,

@@ -127,7 +127,11 @@ test("Temporary startup failure preserves the session and retries without showin
   try {
     await until(() => !d.querySelector("#boot-retry").hidden);
     assert.equal(d.querySelector("#auth-shell").hidden, true);
-    assert.match(d.querySelector("#boot-message").textContent, /Offline/);
+    assert.match(
+      d.querySelector("#boot-message").textContent,
+      /internet bağlantısı gerekiyor/i,
+    );
+    assert.equal(d.querySelector("#offline-dialog").open, true);
     offline = false;
     d.querySelector("#boot-retry").click();
     await until(() => !d.querySelector("#app-shell").hidden);

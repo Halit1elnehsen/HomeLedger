@@ -197,8 +197,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void applySystemTheme(String theme) {
         boolean dark = "dark".equals(theme);
-        int background = Color.parseColor(dark ? "#17231e" : "#f4f6f2");
-        int navigation = Color.parseColor(dark ? "#21312a" : "#fbfcfa");
+        int background = Color.parseColor(dark ? "#211b17" : "#fcf4e8");
+        int navigation = Color.parseColor(dark ? "#211b17" : "#fffaf2");
         getWindow().setStatusBarColor(background);
         getWindow().setNavigationBarColor(navigation);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

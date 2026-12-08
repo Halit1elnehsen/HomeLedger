@@ -290,12 +290,14 @@ test("A housemate's changes refresh automatically, preserve drafts, and remain u
     w.document.querySelector("#info-dialog").close();
     offline = true;
     await tick();
-    assert.match(
-      w.document.querySelector("#sync-status").textContent,
-      /Bağlantı kesildi/,
+    assert.equal(w.document.querySelector("#offline-dialog").open, true);
+    assert.equal(
+      w.document.querySelector("#offline-title").textContent,
+      "HomeLedger'a ulaşılamıyor",
     );
     offline = false;
     await tick();
+    assert.equal(w.document.querySelector("#offline-dialog").open, false);
     assert.equal(
       w.document.querySelector("#sync-status").textContent,
       "Ev ile bağlantı güncel",

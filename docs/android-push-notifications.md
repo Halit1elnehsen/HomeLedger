@@ -11,14 +11,14 @@ that same home. Receipt photos and email addresses are never included.
 1. In Firebase Console, create a Firebase project and register an Android app
    with package name `com.softhome.app`.
 2. Download `google-services.json` and put it at
-   `android/app/google-services.json`. This file is ignored by Git. The app
+   `mobile/android/app/google-services.json`. This file is ignored by Git. The app
    builds without it, but push registration stays disabled until it is present.
    For GitHub releases, create the Actions repository secret
    `HOMELEDGER_FIREBASE_CONFIG_JSON` with the full file contents. You can add it
    without printing the contents:
 
    ```powershell
-   $googleServicesJson = Get-Content -Raw .\android\app\google-services.json
+   $googleServicesJson = Get-Content -Raw .\mobile\android\app\google-services.json
    gh secret set HOMELEDGER_FIREBASE_CONFIG_JSON --repo Halit1elnehsen/HomeLedger --body "$googleServicesJson"
    Remove-Variable googleServicesJson
    ```
@@ -43,7 +43,7 @@ that same home. Receipt photos and email addresses are never included.
    account and enter it only in the terminal prompt; never send it in chat.
    Linking may ask for the database password; enter it in the terminal prompt.
    Do not paste either value into a message.
-5. Check which migrations are pending before changing the live database:
+5. Check which migrations are pending before changing the live database. Review the list before running `db push`; this command changes the linked production project:
 
    ```powershell
    npx supabase migration list
@@ -51,7 +51,9 @@ that same home. Receipt photos and email addresses are never included.
 
    Confirm the new `20261204120000_android_push_notifications.sql` migration
    is pending. If older migrations also show as pending, stop and review that
-   list before running `db push`. If the new migration is the only pending one:
+   list first. Apply only migrations you have reviewed and intend to release.
+   Push notifications require the Android push migration and the later HomeLedger
+   issue-fix migration to be applied in timestamp order:
 
    ```powershell
    npx supabase db push
@@ -75,7 +77,7 @@ that same home. Receipt photos and email addresses are never included.
    npx supabase functions deploy softhome-push
    ```
 
-8. Build and install a new Android APK. On first signed-in use, choose **Bildirimleri aç** and allow notifications in Android. Each housemate does this on their own phone. Later, change the choice from **Profil → Telefon bildirimleri**.
+8. Build and install the Flutter Android APK. On first signed-in use, choose **Bildirimleri aç** and allow notifications in Android. Each housemate does this on their own phone. Later, change the choice from **Profil → Telefon bildirimleri**.
 
 ## What to expect
 

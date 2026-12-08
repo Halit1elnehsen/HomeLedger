@@ -79,6 +79,9 @@ const dateName = (d) =>
   new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short" }).format(
     new Date(d + "T12:00:00"),
   );
+const localDate = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const currentMonth = () => localDate().slice(0, 7);
 const categories = [
   { id: "home", name: "Kira", icon: "home", color: "#648362" },
   { id: "market", name: "Market", icon: "market", color: "#b6c68d" },
@@ -89,12 +92,13 @@ const categories = [
 ];
 let data = {
   members: [],
+  formerMembers: [],
   expenses: [],
   payments: [],
   theme: localStorage.getItem("softhome_theme") || "light",
   household: null,
 };
-let month = new Date().toISOString().slice(0, 7),
+let month = currentMonth(),
   page = "overview",
   filter = "all",
   search = "",
@@ -105,11 +109,14 @@ let month = new Date().toISOString().slice(0, 7),
   setupBusy = false,
   editingExpenseId = null;
 const getMember = (id) =>
-  data.members.find((m) => m.id === id) || {
+  data.members.find((m) => m.id === id) ||
+  data.formerMembers.find((m) => m.id === id) || {
     id,
     name: "Eski ev arkadaşı",
+    former: true,
     className: "avatar-new",
   };
+const allMembers = () => [...data.members, ...data.formerMembers];
 const avatar = (id, size = "") => {
   const m = getMember(id);
   return `<span class="avatar ${escapeHTML(m.className || "avatar-new")} ${size}" aria-hidden="true">${escapeHTML(m.name.charAt(0))}</span>`;
@@ -160,7 +167,7 @@ function hydrate() {
 
 function totals() {
   const totals = Object.fromEntries(
-    data.members.map((m) => [m.id, { paid: 0, share: 0, net: 0 }]),
+    allMembers().map((m) => [m.id, { paid: 0, share: 0, net: 0 }]),
   );
   for (const e of currentExpenses()) {
     if (!totals[e.payer]) continue;
@@ -207,7 +214,7 @@ function transfers() {
 function heading(title, subtitle) {
   const months = [
     ...new Set([
-      new Date().toISOString().slice(0, 7),
+      currentMonth(),
       month,
       ...data.expenses.map((e) => e.date.slice(0, 7)),
     ]),
@@ -277,7 +284,7 @@ function overview() {
 function expenses() {
   return (
     heading("Harcamalar", "Kimin ne ödediği, neyin paylaşıldığı burada.") +
-    `<div class="filters"><div class="search"><span>${icon("search")}</span><input id="expense-search" type="search" placeholder="Harcamalarda ara..." aria-label="Harcamalarda ara" value="${escapeHTML(search)}"></div><div class="filter-chips" aria-label="Harcama kategorileri">${[{ id: "all", name: "Tümü" }, ...categories.filter((c) => ["home", "market", "bill", "food"].includes(c.id))].map((c) => `<button class="filter-chip" data-filter="${c.id}" aria-pressed="${filter === c.id}">${c.name}</button>`).join("")}</div></div><div id="expense-results">${expenseResults()}</div>`
+    `<div class="filters"><div class="search"><span>${icon("search")}</span><input id="expense-search" type="search" placeholder="Harcamalarda ara..." aria-label="Harcamalarda ara" value="${escapeHTML(search)}"></div><div class="filter-chips" aria-label="Harcama kategorileri">${[{ id: "all", name: "Tümü" }, ...categories].map((c) => `<button class="filter-chip" data-filter="${c.id}" aria-pressed="${filter === c.id}">${c.name}</button>`).join("")}</div></div><div id="expense-results">${expenseResults()}</div>`
   );
 }
 function expenseResults() {
@@ -292,7 +299,7 @@ function balances() {
   const t = totals(),
     debt = transfers();
   const owner = data.household.ownerId === data.meId;
-  const members = [...data.members].sort((a, b) =>
+  const members = allMembers().sort((a, b) =>
     a.id === "me" ? -1 : b.id === "me" ? 1 : a.name.localeCompare(b.name, "tr"),
   );
   return (
@@ -300,7 +307,7 @@ function balances() {
       "Kim kime ödeyecek?",
       "Harcamalarımız ve aramızdaki hesap tek bir yerde.",
     ) +
-    `<section class="transfer-panel settlement-first"><div class="section-heading"><div><h2>Aramızdaki hesap</h2><p class="section-note">Ödeme yapıldıktan sonra kaydet; herkesin bakiyesi güncellensin.</p></div><span class="status-tag">${debt.length ? debt.length + " ödeme" : "Dengede"}</span></div>${debt.length ? debt.map((p, i) => `<div class="transfer"><div class="transfer-people"><span class="person">${avatar(p.from)}<strong>${escapeHTML(getMember(p.from).name)}</strong></span>${icon("arrow")}<span class="person">${avatar(p.to)}<strong>${escapeHTML(getMember(p.to).name)}</strong></span></div><strong class="transfer-amount">${money(p.cents)}</strong>${owner || p.from === "me" ? `<button class="button button-secondary" data-pay="${i}">${icon("check")}Ödemeyi kaydet</button>` : `<span class="section-note">Ödemeyi yapan kişi kaydedebilir.</span>`}</div>`).join("") : `<div class="success-state">${icon("check")}<strong>Hesaplar tamam.</strong><p>Bu ay için açık ödeme bulunmuyor.</p></div>`}</section>
+    `<section class="transfer-panel settlement-first"><div class="section-heading"><div><h2>Aramızdaki hesap</h2><p class="section-note">Ödeme yapıldıktan sonra kaydet; herkesin bakiyesi güncellensin.</p></div><span class="status-tag">${debt.length ? debt.length + " ödeme" : "Dengede"}</span></div>${debt.length ? debt.map((p) => { const archived = getMember(p.from).former || getMember(p.to).former; return `<div class="transfer"><div class="transfer-people"><span class="person">${avatar(p.from)}<strong>${escapeHTML(getMember(p.from).name)}</strong></span>${icon("arrow")}<span class="person">${avatar(p.to)}<strong>${escapeHTML(getMember(p.to).name)}</strong></span></div><strong class="transfer-amount">${money(p.cents)}</strong>${archived ? `<span class="section-note">Bu, geçmiş ev arkadaşı kaydıdır; ödeme uygulamada kaydedilemez.</span>` : owner || p.from === "me" ? `<button class="button button-secondary" data-pay-from="${escapeHTML(p.from)}" data-pay-to="${escapeHTML(p.to)}" data-pay-cents="${p.cents}" data-pay-month="${escapeHTML(month)}">${icon("check")}Ödemeyi kaydet</button>` : `<span class="section-note">Ödemeyi yapan kişi kaydedebilir.</span>`}</div>`; }).join("") : `<div class="success-state">${icon("check")}<strong>Hesaplar tamam.</strong><p>Bu ay için açık ödeme bulunmuyor.</p></div>`}</section>
     <div class="section-heading spending-heading"><div><h2>Kim ne harcadı?</h2><p class="section-note">${monthName(month)} · Her kişinin ödediği harcamalar.</p></div></div>
     <div class="member-balances">${members
       .map((m) => {
@@ -390,6 +397,7 @@ function showToast(message) {
   toastTimer = setTimeout(() => ($("#toast").hidden = true), 3800);
 }
 function openDialog(dialog) {
+  if (dialog.open) return;
   lastFocus = document.activeElement;
   dialog.showModal();
 }
@@ -404,8 +412,15 @@ function info(title, html) {
   openDialog($("#info-dialog"));
 }
 function parseCents(value) {
-  let s = String(value).trim().replace(/\s/g, "");
-  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  let s = String(value).trim();
+  if (!s) return NaN;
+  if (s.includes(",")) {
+    if (!/^(?:\d{1,3}(?:[. ]\d{3})*|\d+)(?:,\d{1,2})?$/.test(s))
+      return NaN;
+    s = s.replace(/[. ]/g, "").replace(",", ".");
+  } else if (/^\d{1,3}(?:\.\d{3})+$/.test(s) || /^\d{1,3}(?: \d{3})+$/.test(s)) {
+    s = s.replace(/[. ]/g, "");
+  }
   if (!/^\d+(\.\d{1,2})?$/.test(s)) return NaN;
   return Math.round(Number(s) * 100);
 }
@@ -428,26 +443,44 @@ function openExpense(editing = null) {
   form.reset();
   editingExpenseId = editing ? editing.id : null;
   $("#expense-title").textContent = editing ? "Harcamayı düzenle" : "Harcama ekle";
-  $(".receipt-field").hidden = Boolean(editing);
+  $(".receipt-field").hidden = false;
+  $("#receipt-existing").hidden = !editing?.receiptUrl;
+  $(".receipt-picker strong").textContent = editing?.receiptUrl
+    ? "Yeni fotoğraf seç"
+    : "Fotoğraf seç";
   $("#expense-category").innerHTML = categories
     .map((c) => `<option value="${c.id}">${c.name}</option>`)
     .join("");
   $("#expense-category").value = "market";
-  $("#expense-payer").innerHTML = data.members
+  const retainedFormer = editing
+    ? data.formerMembers.filter(
+        (m) => m.id === editing.payer || editing.split.includes(m.id),
+      )
+    : [];
+  $("#expense-payer").innerHTML = [...data.members, ...retainedFormer]
     .map(
       (m) =>
-        `<option value="${escapeHTML(m.id)}">${escapeHTML(m.name)}${m.id === "me" ? " (Sen)" : ""}</option>`,
+        `<option value="${escapeHTML(m.id)}" ${m.former ? "disabled" : ""}>${escapeHTML(m.name)}${m.id === "me" ? " (Sen)" : ""}</option>`,
     )
     .join("");
+  $("#expense-payer").disabled = Boolean(
+    editing && getMember(editing.payer).former,
+  );
   $("#split-members").innerHTML = data.members
     .map(
       (m) =>
         `<label><input type="checkbox" name="split" value="${escapeHTML(m.id)}" checked>${escapeHTML(m.name)}${m.id === "me" ? " (Sen)" : ""}</label>`,
     )
-    .join("");
+    .join("") + retainedFormer
+      .filter((m) => editing.split.includes(m.id))
+      .map(
+        (m) =>
+          `<label class="former-split"><input type="checkbox" checked disabled>${escapeHTML(m.name)} <small>(geçmiş paylaşım korunuyor)</small></label><input type="hidden" name="split" value="${escapeHTML(m.id)}">`,
+      )
+      .join("");
   $("#expense-date").value =
-    month === new Date().toISOString().slice(0, 7)
-      ? new Date().toISOString().slice(0, 10)
+    month === currentMonth()
+      ? localDate()
       : month + "-01";
   clearReceipt();
   if (editing) {
@@ -504,15 +537,6 @@ document.addEventListener("click", async (event) => {
       (x) => String(x.id) === editButton.dataset.editExpense,
     );
     if (!e || !canManageExpense(e)) return;
-    if (
-      !data.members.some((m) => m.id === e.payer) ||
-      e.split.some((id) => !data.members.some((m) => m.id === id))
-    ) {
-      showToast(
-        "Evden ayrılan biri bu harcamada yer alıyor. Harcamayı silip yeniden ekleyebilirsin.",
-      );
-      return;
-    }
     closeDialog($("#info-dialog"));
     openExpense(e);
     return;
@@ -573,39 +597,70 @@ document.addEventListener("click", async (event) => {
     render();
     return;
   }
-  const pay = event.target.closest("[data-pay]");
+  const pay = event.target.closest("[data-pay-from]");
   if (pay) {
-    const p = transfers()[Number(pay.dataset.pay)];
-    if (!p) return;
+    const p = {
+      from: pay.dataset.payFrom,
+      to: pay.dataset.payTo,
+      cents: Number(pay.dataset.payCents),
+      month: pay.dataset.payMonth,
+    };
+    const current = transfers().some(
+      (item) =>
+        item.from === p.from &&
+        item.to === p.to &&
+        item.cents === p.cents &&
+        p.month === month,
+    );
+    if (!current) {
+      showToast("Bakiyeler güncellendi. Ödeme bilgisini yeniden kontrol et.");
+      return;
+    }
     info(
       "Ödemeyi kaydet",
-      `<div class="info-body"><p><strong>${escapeHTML(getMember(p.from).name)}</strong> tarafından <strong>${escapeHTML(getMember(p.to).name)}</strong> kişisine yapılan <strong>${money(p.cents)}</strong> ödemeyi kayıtlarına ekle.</p><p>Bu işlem para transferi yapmaz; yalnızca evin hesaplarını günceller.</p><button class="button button-primary" data-confirm-payment="${Number(pay.dataset.pay)}">${icon("check")}Ödendi olarak kaydet</button></div>`,
+      `<div class="info-body"><p><strong>${escapeHTML(getMember(p.from).name)}</strong> tarafından <strong>${escapeHTML(getMember(p.to).name)}</strong> kişisine yapılan <strong>${money(p.cents)}</strong> ödemeyi kayıtlarına ekle.</p><p>Bu işlem para transferi yapmaz; yalnızca evin hesaplarını günceller.</p><button class="button button-primary" data-confirm-payment-from="${escapeHTML(p.from)}" data-confirm-payment-to="${escapeHTML(p.to)}" data-confirm-payment-cents="${p.cents}" data-confirm-payment-month="${escapeHTML(p.month)}">${icon("check")}Ödendi olarak kaydet</button></div>`,
     );
     return;
   }
-  const confirm = event.target.closest("[data-confirm-payment]");
+  const confirm = event.target.closest("[data-confirm-payment-from]");
   if (confirm) {
-    const p = transfers()[Number(confirm.dataset.confirmPayment)];
-    if (p) {
-      confirm.disabled = true;
-      try {
-        await api("/api/workspace/payments", {
-          method: "POST",
-          body: JSON.stringify({
-            fromUserId: getMember(p.from).serverId,
-            toUserId: getMember(p.to).serverId,
-            cents: p.cents,
-            month,
-            requestId: crypto.randomUUID(),
-          }),
-        });
-        closeDialog($("#info-dialog"));
-        await loadWorkspace();
-        showToast("Ödeme kaydedildi. Bakiyeler güncellendi.");
-      } catch (e) {
-        showToast(e.message);
-        confirm.disabled = false;
-      }
+    const p = {
+      from: confirm.dataset.confirmPaymentFrom,
+      to: confirm.dataset.confirmPaymentTo,
+      cents: Number(confirm.dataset.confirmPaymentCents),
+      month: confirm.dataset.confirmPaymentMonth,
+    };
+    const stillCurrent = transfers().some(
+      (item) =>
+        item.from === p.from &&
+        item.to === p.to &&
+        item.cents === p.cents &&
+        p.month === month,
+    );
+    if (!stillCurrent) {
+      showToast("Bakiyeler değişti. Güncel ödeme bilgisini yeniden aç.");
+      closeDialog($("#info-dialog"));
+      void loadWorkspace();
+      return;
+    }
+    confirm.disabled = true;
+    try {
+      await api("/api/workspace/payments", {
+        method: "POST",
+        body: JSON.stringify({
+          fromUserId: getMember(p.from).serverId,
+          toUserId: getMember(p.to).serverId,
+          cents: p.cents,
+          month: p.month,
+          requestId: crypto.randomUUID(),
+        }),
+      });
+      closeDialog($("#info-dialog"));
+      await loadWorkspace();
+      showToast("Ödeme kaydedildi. Bakiyeler güncellendi.");
+    } catch (e) {
+      showToast(e.message);
+      confirm.disabled = false;
     }
     return;
   }
@@ -693,7 +748,7 @@ $("#expense-form").addEventListener("submit", async (event) => {
   $$(".field-error").forEach((e) => (e.textContent = ""));
   $$("[aria-invalid]").forEach((e) => e.removeAttribute("aria-invalid"));
   if (!name) {
-    $("#name-error").textContent = "Harcama için kısa bir açıklama yaz.";
+    $("#expense-name-error").textContent = "Harcama için kısa bir açıklama yaz.";
     $("#expense-name").setAttribute("aria-invalid", "true");
     errors.push(["expense-name", "Harcama açıklamasını yaz."]);
   }
@@ -732,11 +787,21 @@ $("#expense-form").addEventListener("submit", async (event) => {
   button.disabled = true;
   button.textContent = "Kaydediliyor…";
   try {
+    const previousExpense =
+      editingExpenseId === null
+        ? null
+        : data.expenses.find((e) => String(e.id) === String(editingExpenseId));
+    const payer = String(
+      form.get("payer") ||
+        (previousExpense && getMember(previousExpense.payer).former
+          ? previousExpense.payer
+          : ""),
+    );
     const payload = {
       name,
       cents,
       category: String(form.get("category")),
-      payerId: getMember(String(form.get("payer"))).serverId,
+      payerId: getMember(payer).serverId,
       date,
       participantIds: split.map((id) => getMember(id).serverId),
     };
@@ -745,6 +810,15 @@ $("#expense-form").addEventListener("submit", async (event) => {
         method: "PUT",
         body: JSON.stringify(payload),
       });
+      const receipt = $("#expense-receipt").files[0];
+      if (receipt) {
+        const body = new FormData();
+        body.append("receipt", receipt);
+        await api("/api/workspace/expenses/" + editingExpenseId + "/receipt", {
+          method: "PUT",
+          body,
+        });
+      }
     } else {
       const body = new FormData();
       body.append("payload", JSON.stringify(payload));
@@ -810,6 +884,7 @@ let csrfToken = "",
 let syncTimer,
   syncBusy = false,
   syncQueued = false,
+  refreshDeferred = false,
   syncGeneration = 0,
   workspaceRevision = 0;
 let offlineWasShown = false;
@@ -821,6 +896,7 @@ function stopSync() {
   clearTimeout(syncTimer);
   window.SoftHomeRemote?.disconnect();
   syncQueued = false;
+  refreshDeferred = false;
   syncGeneration++;
   syncBusy = false;
   syncIdentity = "";
@@ -911,7 +987,13 @@ async function syncWorkspace() {
       document.querySelector("dialog[open]") ||
       (document.activeElement?.closest("#page") &&
         document.activeElement.matches("input, textarea, select"));
-    if (state.latestId !== workspaceRevision && !editing) await loadWorkspace();
+    if (state.latestId !== workspaceRevision) {
+      if (editing) refreshDeferred = true;
+      else {
+        await loadWorkspace();
+        refreshDeferred = false;
+      }
+    }
     if (generation === syncGeneration) recoverOffline();
   } catch (error) {
     if (generation !== syncGeneration) return;
@@ -972,13 +1054,24 @@ async function openNotifications() {
   }
 }
 document.addEventListener("focusout", () => {
-  if (window.SoftHomeRemote && syncIdentity)
-    setTimeout(() => void syncWorkspace(), 0);
+  if (!window.SoftHomeRemote || !syncIdentity || !refreshDeferred) return;
+  setTimeout(() => {
+    if (
+      !refreshDeferred ||
+      document.querySelector("dialog[open]") ||
+      document.activeElement?.matches("input, textarea, select")
+    )
+      return;
+    refreshDeferred = false;
+    void syncWorkspace();
+  }, 0);
 });
 document.querySelectorAll("dialog").forEach((dialog) =>
   dialog.addEventListener("close", () => {
-    if (dialog.id !== "offline-dialog" && window.SoftHomeRemote && syncIdentity)
+    if (dialog.id !== "offline-dialog" && window.SoftHomeRemote && syncIdentity) {
+      refreshDeferred = false;
       void syncWorkspace();
+    }
   }),
 );
 $("#offline-retry").addEventListener("click", () => {
@@ -1130,6 +1223,14 @@ async function loadWorkspace() {
         m.id === myId
           ? "avatar-me"
           : ["avatar-ayse", "avatar-deniz", "avatar-new"][i % 3],
+    })),
+    formerMembers: (result.formerMembers || []).map((m) => ({
+      id: alias(m.id, myId),
+      serverId: m.id,
+      name: "Eski ev arkadaşı",
+      role: "Geçmiş ev arkadaşı",
+      former: true,
+      className: "avatar-new",
     })),
     expenses: result.expenses.map((e) => ({
       ...e,
@@ -1406,7 +1507,7 @@ $("#auth-form").addEventListener("submit", async (event) => {
     return;
   }
   if (mode === "register" && !name.value.trim()) {
-    authFieldError(name, "name-error", "Adını ve soyadını gir.");
+    authFieldError(name, "auth-name-error", "Adını ve soyadını gir.");
     return;
   }
   if (["register", "reset", "reset-code"].includes(mode)) {
