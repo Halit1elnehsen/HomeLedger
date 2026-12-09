@@ -49,11 +49,10 @@ that same home. Receipt photos and email addresses are never included.
    npx supabase migration list
    ```
 
-   Confirm the new `20261204120000_android_push_notifications.sql` migration
-   is pending. If older migrations also show as pending, stop and review that
-   list first. Apply only migrations you have reviewed and intend to release.
-   Push notifications require the Android push migration and the later HomeLedger
-   issue-fix migration to be applied in timestamp order:
+   Device-token registration is introduced in
+   `supabase/migrations/20261204115405_android_push_notifications.sql`. Compare
+   pending migrations with the linked project's history. Review older pending
+   entries first, then apply only reviewed migrations in timestamp order:
 
    ```powershell
    npx supabase db push

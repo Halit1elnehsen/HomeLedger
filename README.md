@@ -75,16 +75,17 @@ Uygulama, Supabase'in herkese açık istemci anahtarıyla çalışır. `service_
 
 Supabase Auth girişleri yönetir. Ev verileri, oturumu doğrulayan veritabanı RPC'leri ve RLS ile korunur. Fatura deposu herkese açık değildir; erişim Edge Function üzerinden denetlenir. Para hesapları kayan noktalı sayılar yerine kuruş ve sabit hassasiyetli değerlerle yapılır.
 
-Canlı şemanın kaynakları `supabase/migrations/` içindedir. `schema.sql` eski taslaktır. Yeni migration'lar yerelde gözden geçirilmeden canlı veritabanına uygulanmamalıdır. Yeni Flutter istemcisi de mevcut Auth, RPC ve Edge Function sözleşmelerini kullanır.
+Canlı Supabase şemasının sürümlü kaynağı `supabase/migrations/` içindedir. Var olan EF kurulumunu yükseltmek için `supabase/bootstrap/upgrade-existing-supabase.sql` yalnızca ilgili geçişte kullanılır. Migration'lar canlıya uygulanmadan önce gözden geçirilmelidir; release APK oluşturmak veritabanına migration uygulamaz. Flutter ve web istemcileri mevcut Auth, RPC ve Edge Function sözleşmelerini kullanır. Ayrıntılar: [Supabase veri modeli](database_schema.md).
 
 ## Geliştirici belgeleri
 
 - [Android bildirimleri](docs/android-push-notifications.md)
 - [Android release ve imza](docs/android-release.md)
+- [Ev kurma ve davet](docs/household-setup.md)
+- [Supabase e-posta doğrulaması](docs/email-verification.md)
 - [Veritabanı şema notları](database_schema.md)
-- [Ürün incelemesi](docs/product-review.md)
 - [Arşivlenmiş .NET uygulaması](legacy/README.md)
 
 ## GitHub Releases
 
-Dağıtılan APK'lar [HomeLedger Releases](https://github.com/Halit1elnehsen/HomeLedger/releases) sayfasında tutulur. Bu çalışma alanındaki kod ve migration'lar canlı ortama veya GitHub'a kendiliğinden gönderilmez.
+Dağıtılan APK'lar [HomeLedger Releases](https://github.com/Halit1elnehsen/HomeLedger/releases) sayfasında tutulur. İmzalı APK, release workflow'u elle çalıştırıldığında GitHub Releases'e yayımlanır. Supabase migration'ları ayrı olarak incelenip uygulanır.

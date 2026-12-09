@@ -38,4 +38,4 @@ Yayınlanan APK'lar [HomeLedger Releases](https://github.com/Halit1elnehsen/Home
 
 Gerçek telefonda en azından mevcut kurulumun üstüne güncelleme, giriş, yeni kayıt, ev kurma ve davet koduyla katılma, harcama ekleme/düzenleme/silme, kamera ve galeri fotoğrafı, koyu/açık tema, profil ve bildirim iznini kontrol et. İki hesapla aynı eve girip harcama bildiriminin diğer cihazda geldiğini de doğrula.
 
-Derleme, fiziksel telefon kabul kontrolü yerine geçmez. Bu çalışma yerel kaynakları hazırlar; APK yayınlamaz ve GitHub'a push yapmaz.
+Derleme, fiziksel telefondaki kabul kontrolünün yerini tutmaz.
