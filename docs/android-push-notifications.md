@@ -43,22 +43,42 @@ that same home. Receipt photos and email addresses are never included.
    account and enter it only in the terminal prompt; never send it in chat.
    Linking may ask for the database password; enter it in the terminal prompt.
    Do not paste either value into a message.
-5. Check which migrations are pending before changing the live database. Review the list before running `db push`; this command changes the linked production project:
+5. Check which migrations are pending before changing the live database. Recent Supabase CLI versions require `--remote` for database commands; without it, they target the local stack. Review the list before applying anything:
 
    ```powershell
-   npx supabase migration list
+   npx supabase migration list --remote
    ```
 
-   Device-token registration is introduced in
-   `supabase/migrations/20261204115405_android_push_notifications.sql`. Compare
-   pending migrations with the linked project's history. Review older pending
-   entries first, then apply only reviewed migrations in timestamp order:
+   Confirm only the migrations you expect are pending. The relevant sequence is
+   `20261204115405_android_push_notifications.sql`, the later HomeLedger issue
+   fixes, and `20261209232316_receipt_ownership_and_push_abuse_controls.sql`.
+   If an earlier migration is unexpectedly pending, stop and review that list
+   before applying anything. Preview the remote plan first:
 
    ```powershell
-   npx supabase db push
+   npx supabase db push --remote --dry-run
    ```
 
-6. Add the service account JSON as the Supabase Edge Function secret. In
+   If the target and pending migrations are correct, apply them:
+
+   ```powershell
+   npx supabase db push --remote
+   ```
+
+6. Allow only the production web app origins that should call the browser
+   functions. Use exact HTTPS origins, comma-separated if there is more than
+   one. Android WebView and local development origins are already handled by
+   the functions:
+
+   ```powershell
+   npx supabase secrets set ALLOWED_ORIGINS="https://your-homeledger-site.example"
+   ```
+
+   This setting is shared by the receipt and push functions. Never use `*` or
+   put credentials in the origin list. If the web app has not been published,
+   this secret can be omitted for native Android; the app WebView origin is
+   already allowed.
+7. Add the service account JSON as the Supabase Edge Function secret. In
    PowerShell, from the repository root:
 
    ```powershell
@@ -70,19 +90,25 @@ that same home. Receipt photos and email addresses are never included.
    The command sends the value directly to Supabase; do not print it or paste it
    into chat. Supabase already provides the project URL and server key to
    Edge Functions.
-7. Deploy the function:
+8. Confirm that the secret name `FCM_SERVICE_ACCOUNT_JSON` appears in
+   `npx supabase secrets list`. The command lists names only; never display,
+   copy, or share secret values.
+9. Deploy both functions after the migration is applied:
 
    ```powershell
    npx supabase functions deploy softhome-push
+   npx supabase functions deploy softhome-receipts
    ```
 
-8. Build and install the Flutter Android APK. On first signed-in use, choose **Bildirimleri aç** and allow notifications in Android. Each housemate does this on their own phone. Later, change the choice from **Profil → Telefon bildirimleri**.
+10. Build and install the Flutter Android APK. On first signed-in use, choose **Bildirimleri aç** and allow notifications in Android. Each housemate does this on their own phone. Later, change the choice from **Profil → Telefon bildirimleri**.
 
 ## What to expect
 
 - When an expense is saved, other registered Android phones in that home get a
   notification with the member name, expense title, and amount. The person who
   added it does not get their own push.
+- A push can be delivered only once per expense, with a limit of 10 distinct
+  expense notifications per member in a rolling one-minute window.
 - Tapping the notification opens HomeLedger. In-app notifications remain
   available too.
 - Android notification permission must be allowed, and the phone needs network

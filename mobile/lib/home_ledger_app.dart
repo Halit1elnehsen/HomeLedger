@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -45,12 +46,15 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
   StreamSubscription<AuthState>? _authSubscription;
   StreamSubscription<RemoteMessage>? _foregroundPush;
   StreamSubscription<RemoteMessage>? _openedPush;
+  StreamSubscription<String>? _tokenRefreshSubscription;
   Timer? _refreshTimer;
+  final FlutterSecureStorage _pushTokenStorage = FlutterSecureStorage();
   bool _starting = true;
   bool _loading = false;
   bool _offline = false;
   bool _pushReady = false;
   bool _pushPrompted = false;
+  static const _pushTokenStorageKey = 'homeledger-fcm-token';
   String? _deviceToken;
   String? _channelTopic;
   String _loadError = '';
@@ -175,13 +179,35 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
     _pushPrompted = true;
     try {
       final messaging = FirebaseMessaging.instance;
+      // Recover the registered device token before permission checks so a
+      // previously registered token can still be removed after a restart.
+      // ignore: deprecated_member_use
+      _deviceToken = await messaging.getToken() ??
+          await _pushTokenStorage.read(key: _pushTokenStorageKey);
+      if (_deviceToken != null) {
+        await _pushTokenStorage.write(
+          key: _pushTokenStorageKey,
+          value: _deviceToken,
+        );
+      }
       final permission = await messaging.requestPermission();
-      if (permission.authorizationStatus == AuthorizationStatus.denied) return;
+      if (permission.authorizationStatus == AuthorizationStatus.denied) {
+        await _unregisterPushToken(resetPrompt: false);
+        return;
+      }
+      if (_deviceToken == null) {
+        // ignore: deprecated_member_use
+        _deviceToken = await messaging.getToken();
+        if (_deviceToken != null) {
+          await _pushTokenStorage.write(
+            key: _pushTokenStorageKey,
+            value: _deviceToken,
+          );
+        }
+      }
       // The Edge Function currently sends legacy FCM registration tokens via
       // Firebase HTTP v1 `message.token`; keep this API until that sender is
       // migrated to Firebase Installation IDs.
-      // ignore: deprecated_member_use
-      _deviceToken = await messaging.getToken();
       if (_deviceToken != null) {
         await _client.rpc('softhome_register_push_token', params: {
           'device_token': _deviceToken,
@@ -200,9 +226,14 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
       final initial = await messaging.getInitialMessage();
       if (initial != null && mounted) setState(() => _tab = 0);
       // ignore: deprecated_member_use
-      messaging.onTokenRefresh.listen((token) async {
+      _tokenRefreshSubscription ??= messaging.onTokenRefresh.listen((token) async {
         _deviceToken = token;
         try {
+          await _pushTokenStorage.write(
+            key: _pushTokenStorageKey,
+            value: token,
+          );
+          if (_client.auth.currentSession == null) return;
           await _client.rpc('softhome_register_push_token', params: {
             'device_token': token,
           });
@@ -215,16 +246,33 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
     }
   }
 
-  Future<void> _unregisterPushToken() async {
-    if (_deviceToken == null) return;
+  Future<void> _unregisterPushToken({bool resetPrompt = true}) async {
+    await _tokenRefreshSubscription?.cancel();
+    _tokenRefreshSubscription = null;
+    String? token = _deviceToken;
     try {
-      await _client.rpc('softhome_unregister_push_token', params: {
-        'device_token': _deviceToken,
-      });
+      token ??= await _pushTokenStorage.read(key: _pushTokenStorageKey);
     } catch (_) {}
-    _deviceToken = null;
+    if (token == null && widget.firebaseAvailable) {
+      try {
+        // ignore: deprecated_member_use
+        token = await FirebaseMessaging.instance.getToken();
+      } catch (_) {}
+    }
+    if (token != null) {
+      try {
+        await _client.rpc('softhome_unregister_push_token', params: {
+          'device_token': token,
+        });
+        await _pushTokenStorage.delete(key: _pushTokenStorageKey);
+        _deviceToken = null;
+      } catch (_) {
+        // Keep the token locally so a later signed-in session can retry cleanup.
+        _deviceToken = token;
+      }
+    }
     _pushReady = false;
-    _pushPrompted = false;
+    if (resetPrompt) _pushPrompted = false;
   }
 
   Future<void> _loadNotifications({bool silent = false}) async {
@@ -324,6 +372,8 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
       if (mounted) _toast(draft.id == null ? 'Harcama kaydedildi.' : 'Harcama güncellendi.');
     } catch (error) {
       if (mounted) _toast(_friendly(error));
+    } finally {
+      await _deleteTemporaryReceipt(draft.receipt);
     }
   }
 
@@ -452,6 +502,7 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
     _authSubscription?.cancel();
     _foregroundPush?.cancel();
     _openedPush?.cancel();
+    _tokenRefreshSubscription?.cancel();
     super.dispose();
   }
 
@@ -1816,6 +1867,20 @@ class ExpenseDraft {
   final XFile? receipt;
 }
 
+Future<void> _deleteTemporaryReceipt(XFile? receipt) async {
+  if (receipt == null || !Platform.isAndroid) return;
+  final temporaryDirectory = Directory.systemTemp.absolute.path;
+  final file = File(receipt.path).absolute;
+  if (!file.path.startsWith('$temporaryDirectory${Platform.pathSeparator}')) {
+    return;
+  }
+  try {
+    if (await file.exists()) await file.delete();
+  } catch (_) {
+    // Cleanup must not turn a successful expense save into a failure.
+  }
+}
+
 class ExpenseEditor extends StatefulWidget {
   const ExpenseEditor({required this.members, required this.currentUserId, this.expense, super.key});
   final List<Map<String, dynamic>> members;
@@ -1836,6 +1901,7 @@ class _ExpenseEditorState extends State<ExpenseEditor> {
   late DateTime _date;
   late Set<int> _participants;
   XFile? _receipt;
+  bool _receiptHandedOff = false;
   bool get _editing => widget.expense != null;
 
   @override
@@ -1854,6 +1920,7 @@ class _ExpenseEditorState extends State<ExpenseEditor> {
 
   @override
   void dispose() {
+    if (!_receiptHandedOff) unawaited(_deleteTemporaryReceipt(_receipt));
     _name.dispose();
     _amount.dispose();
     super.dispose();
@@ -1868,17 +1935,26 @@ class _ExpenseEditorState extends State<ExpenseEditor> {
       ])),
     );
     if (source == null) return;
+    XFile? image;
     try {
-      final image = await _picker.pickImage(source: source, imageQuality: 72, maxWidth: 1500, maxHeight: 1500);
-      if (image != null) {
-        final bytes = await image.length();
-        if (bytes > 1024 * 1024) {
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Fotoğraf 1 MB sınırını geçti. Daha küçük bir fotoğraf seç.')));
-          return;
-        }
-        setState(() => _receipt = image);
+      image = await _picker.pickImage(source: source, imageQuality: 72, maxWidth: 1500, maxHeight: 1500);
+      if (image == null) return;
+      final pickedImage = image;
+      final bytes = await pickedImage.length();
+      if (bytes > 1024 * 1024) {
+        await _deleteTemporaryReceipt(pickedImage);
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Fotoğraf 1 MB sınırını geçti. Daha küçük bir fotoğraf seç.')));
+        return;
       }
+      if (!mounted) {
+        await _deleteTemporaryReceipt(pickedImage);
+        return;
+      }
+      final previousReceipt = _receipt;
+      setState(() => _receipt = pickedImage);
+      await _deleteTemporaryReceipt(previousReceipt);
     } catch (_) {
+      await _deleteTemporaryReceipt(image);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Fotoğraf seçilemedi. Galeri iznini kontrol et.')));
     }
   }
@@ -1901,7 +1977,7 @@ class _ExpenseEditorState extends State<ExpenseEditor> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tutarı, ödeyeni ve paylaşacak kişileri seç.')));
       return;
     }
-    Navigator.pop(context, ExpenseDraft(
+    final draft = ExpenseDraft(
       id: _editing ? _toInt(widget.expense!['id']) : null,
       name: _name.text.trim(),
       cents: cents,
@@ -1910,7 +1986,9 @@ class _ExpenseEditorState extends State<ExpenseEditor> {
       participantIds: _participants.toList()..sort(),
       date: _date,
       receipt: _receipt,
-    ));
+    );
+    _receiptHandedOff = true;
+    Navigator.pop(context, draft);
   }
 
   @override

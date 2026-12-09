@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
+import { configuredHttpsOrigins, isAllowedOrigin } from "../_shared/cors.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const publishableKeys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}");
@@ -17,6 +18,7 @@ const admin = createClient(url, secretKey, {
 const serviceAccountJson = Deno.env.get("FCM_SERVICE_ACCOUNT_JSON") || "";
 let cachedAccessToken = "";
 let cachedAccessTokenExpiresAt = 0;
+const configuredOrigins = configuredHttpsOrigins(Deno.env.get("ALLOWED_ORIGINS") || "");
 
 function base64url(bytes: Uint8Array) {
   let binary = "";
@@ -73,18 +75,22 @@ async function googleAccessToken(account: {
 }
 
 Deno.serve(async (request: Request) => {
-  const origin = request.headers.get("Origin") || "*";
+  const origin = request.headers.get("Origin") || "";
+  const allowed = isAllowedOrigin(origin, configuredOrigins, true);
   const headers: Record<string, string> = {
     "Cache-Control": "no-store",
     "Content-Type": "application/json",
-    "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     Vary: "Origin",
   };
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+  if (origin && allowed) headers["Access-Control-Allow-Origin"] = origin;
   const json = (payload: unknown, status = 200) =>
     new Response(JSON.stringify(payload), { status, headers });
+  if (request.method === "OPTIONS")
+    return new Response(null, { status: allowed ? 204 : 403, headers });
+  if (origin && !allowed)
+    return json({ message: "Bu kaynaktan erişim desteklenmiyor." }, 403);
   if (request.method !== "POST") return json({ message: "İşlem desteklenmiyor." }, 405);
 
   try {
@@ -128,6 +134,18 @@ Deno.serve(async (request: Request) => {
     if (tokenError) throw new Error("Push registrations could not be loaded");
     if (!devices?.length) return json({ sent: 0 });
 
+    const claim = await user.rpc("softhome_claim_expense_push", {
+      expense_id: expenseId,
+    });
+    if (claim.error) throw new Error("Push delivery could not be claimed");
+    if (claim.data === "duplicate") return json({ sent: 0, duplicate: true });
+    if (claim.data === "rate_limited")
+      return new Response(JSON.stringify({ message: "Çok sık bildirim isteği gönderildi. Bir dakika sonra tekrar dene." }), {
+        status: 429,
+        headers: { ...headers, "Retry-After": "60" },
+      });
+    if (claim.data !== "claimed") throw new Error("Push delivery claim was invalid");
+
     const account = JSON.parse(serviceAccountJson);
     const accessToken = await googleAccessToken(account);
     const body = `${workspace.me.name} yeni ortak harcama ekledi: ${expense.name} · ${new Intl.NumberFormat("tr-TR", {
@@ -158,6 +176,11 @@ Deno.serve(async (request: Request) => {
     }
     if (invalidTokens.length)
       await admin.rpc("softhome_delete_push_tokens", { device_tokens: invalidTokens });
+    const completion = await admin.rpc("softhome_finish_expense_push", {
+      expense_id: expenseId,
+      delivered: sent > 0,
+    });
+    if (completion.error) console.error("Push delivery state could not be saved");
     return json({ sent });
   } catch (error) {
     const status = (error as { status?: number }).status || 500;

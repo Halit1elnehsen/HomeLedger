@@ -95,12 +95,16 @@ test("Account deletion anonymises the person, hands over the house and erases a 
     assert.deepEqual(retained.expenses[0].split, [owner, member]);
 
     // Last member leaves: the house and all its records disappear.
+    const path = w.household.id + "/00000000-0000-4000-8000-000000000001.jpg";
     await db.exec("RESET ROLE");
-    await db.query("INSERT INTO storage.objects(bucket_id,name) VALUES ('softhome-receipts','x/a.jpg')");
-    await db.query('UPDATE "Expenses" SET "ReceiptStoragePath"=\'x/a.jpg\',"ReceiptContentType"=\'image/jpeg\'');
+    await db.query("INSERT INTO storage.objects(bucket_id,name) VALUES ('softhome-receipts',$1)", [path]);
+    await db.query(
+      "INSERT INTO public.softhome_receipt_objects(path,household_id,uploaded_by,state) VALUES ($1,$2,$3,'available')",
+      [path, w.household.id, "00000000-0000-0000-0000-000000000002"],
+    );
     await as(2);
-    assert.deepEqual(await call("delete_account"), { paths: ["x/a.jpg"] });
-    await db.exec("RESET ROLE");
+    await call("replace_receipt", [expenseId, path, "image/jpeg"]);
+    assert.deepEqual(await call("delete_account"), { paths: [path] });    await db.exec("RESET ROLE");
     for (const table of ["Expenses", "ExpenseParticipants", "Payments", "HouseholdActivities"])
       assert.equal((await db.query(`SELECT count(*)::int n FROM "${table}"`)).rows[0].n, 0, table);
     assert.equal((await db.query('SELECT count(*)::int n FROM "Households" WHERE "Id"=$1', [w.household.id])).rows[0].n, 0);
@@ -118,6 +122,10 @@ test("Account deletion preflight can be retried before cleanup", async () => {
     const path = `${w.household.id}/00000000-0000-4000-8000-000000000001.jpg`;
     await db.exec("RESET ROLE");
     await db.query("INSERT INTO storage.objects(bucket_id,name) VALUES ('softhome-receipts',$1)", [path]);
+    await db.query(
+      "INSERT INTO public.softhome_receipt_objects(path,household_id,uploaded_by,state) VALUES ($1,$2,$3,'available')",
+      [path, w.household.id, "00000000-0000-0000-0000-000000000001"],
+    );
     await as(1);
     await call("create_expense", [{ name: "Kira", cents: 5000, payerId: w.me.id, date: "2026-12-01", category: "home", participantIds: [w.me.id] }, path, "image/jpeg"]);
 
