@@ -49,17 +49,28 @@ that same home. Receipt photos and email addresses are never included.
    npx supabase migration list
    ```
 
-   Confirm the new `20261204120000_android_push_notifications.sql` migration
-   is pending. If older migrations also show as pending, stop and review that
-   list first. Apply only migrations you have reviewed and intend to release.
-   Push notifications require the Android push migration and the later HomeLedger
-   issue-fix migration to be applied in timestamp order:
+   Confirm only the migrations you expect are pending. The relevant sequence is
+   `20261204115405_android_push_notifications.sql`, the later HomeLedger issue
+   fixes, and `20261209224315_receipt_ownership_and_push_abuse_controls.sql`.
+   If an earlier migration is unexpectedly pending, stop and review that list
+   before applying anything. Apply reviewed migrations in timestamp order:
 
    ```powershell
    npx supabase db push
    ```
 
-6. Add the service account JSON as the Supabase Edge Function secret. In
+6. Allow only the production web app origins that should call the browser
+   functions. Use exact HTTPS origins, comma-separated if there is more than
+   one. Android WebView and local development origins are already handled by
+   the functions:
+
+   ```powershell
+   npx supabase secrets set ALLOWED_ORIGINS="https://your-homeledger-site.example"
+   ```
+
+   This setting is shared by the receipt and push functions. Never use `*` or
+   put credentials in the origin list.
+7. Add the service account JSON as the Supabase Edge Function secret. In
    PowerShell, from the repository root:
 
    ```powershell
@@ -71,19 +82,22 @@ that same home. Receipt photos and email addresses are never included.
    The command sends the value directly to Supabase; do not print it or paste it
    into chat. Supabase already provides the project URL and server key to
    Edge Functions.
-7. Deploy the function:
+8. Deploy both functions after the migration is applied:
 
    ```powershell
    npx supabase functions deploy softhome-push
+   npx supabase functions deploy softhome-receipts
    ```
 
-8. Build and install the Flutter Android APK. On first signed-in use, choose **Bildirimleri aç** and allow notifications in Android. Each housemate does this on their own phone. Later, change the choice from **Profil → Telefon bildirimleri**.
+9. Build and install the Flutter Android APK. On first signed-in use, choose **Bildirimleri aç** and allow notifications in Android. Each housemate does this on their own phone. Later, change the choice from **Profil → Telefon bildirimleri**.
 
 ## What to expect
 
 - When an expense is saved, other registered Android phones in that home get a
   notification with the member name, expense title, and amount. The person who
   added it does not get their own push.
+- A push can be delivered only once per expense, with a limit of 10 distinct
+  expense notifications per member in a rolling one-minute window.
 - Tapping the notification opens HomeLedger. In-app notifications remain
   available too.
 - Android notification permission must be allowed, and the phone needs network

@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
+import { configuredHttpsOrigins, isAllowedOrigin } from "../_shared/cors.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const publicKey = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -11,21 +12,10 @@ const admin = createClient(url, secret, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const bucket = "softhome-receipts";
+const receiptObjects = "softhome_receipt_objects";
 const mimeTypes = ["image/jpeg", "image/png", "image/webp"];
 const maxFile = 1048576;
-const configuredOrigins = new Set(
-  (Deno.env.get("ALLOWED_ORIGINS") || "")
-    .split(",")
-    .map((value) => value.trim())
-    .filter((value) => {
-      try {
-        const parsed = new URL(value);
-        return parsed.protocol === "https:" && parsed.origin === value;
-      } catch {
-        return false;
-      }
-    }),
-);
+const configuredOrigins = configuredHttpsOrigins(Deno.env.get("ALLOWED_ORIGINS") || "");
 
 class RequestError extends Error {
   constructor(
@@ -78,10 +68,7 @@ async function boundedForm(req: Request) {
 }
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin") || "";
-  const allowed =
-    origin === "https://appassets.androidplatform.net" ||
-    /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin) ||
-    configuredOrigins.has(origin);
+  const allowed = isAllowedOrigin(origin, configuredOrigins);
   const headers: Record<string, string> = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
@@ -163,6 +150,9 @@ Deno.serve(async (req: Request) => {
         const removed = await admin.storage.from(bucket).remove(files);
         if (removed.error)
           throw new RequestError("Fatura fotoğrafı silinemedi.", 503);
+        const metadata = await admin.from(receiptObjects).delete().in("path", files);
+        if (metadata.error)
+          throw new RequestError("Fatura kaydı temizlenemedi.", 503);
       }
       if (!id) {
         const gone = await admin.auth.admin.deleteUser(checked.data.user.id);
@@ -199,7 +189,7 @@ Deno.serve(async (req: Request) => {
         headers: { ...headers, "Content-Type": data.mime },
       });
     }
-    let previous: { path: string | null } | null = null;
+    let previous: { path: string | null; canRemove?: boolean } | null = null;
     if (req.method === "PUT") {
       if (!id) throw new RequestError("Fatura seç.");
       const info = await user.rpc("softhome_receipt_info", { expense_id: id });
@@ -240,6 +230,17 @@ Deno.serve(async (req: Request) => {
         503,
       );
     uploaded = path;
+    const registered = await admin.from(receiptObjects).insert({
+      path,
+      household_id: context.data.householdId,
+      uploaded_by: checked.data.user.id,
+      state: "available",
+    });
+    if (registered.error) {
+      const cleanup = await admin.storage.from(bucket).remove([path]);
+      if (!cleanup.error) uploaded = null;
+      throw new RequestError("Fatura fotoğrafı güvenli biçimde kaydedilemedi.", 503);
+    }
     const result =
       req.method === "POST"
         ? await user.rpc("softhome_create_expense", {
@@ -255,8 +256,12 @@ Deno.serve(async (req: Request) => {
     if (result.error) {
       // Explicit database rejection rolls back the record; a network failure may
       // have committed, so never delete a possibly referenced file on uncertainty.
-      if (/^[0-9A-Z]{5}$/.test(result.error.code || ""))
-        await admin.storage.from(bucket).remove([path]);
+      if (/^[0-9A-Z]{5}$/.test(result.error.code || "") || /^PGRST\d{3}$/.test(result.error.code || "")) {
+        await admin.from(receiptObjects).update({ state: "retired" }).eq("path", path);
+        const cleanup = await admin.storage.from(bucket).remove([path]);
+        if (!cleanup.error)
+          await admin.from(receiptObjects).delete().eq("path", path);
+      }
       uploaded = null;
       throw new RequestError(
         /^[24]/.test(result.error.code || "")
@@ -265,8 +270,11 @@ Deno.serve(async (req: Request) => {
         result.error.code === "42501" ? 403 : 400,
       );
     }
-    if (previous?.path && previous.path !== path)
-      await admin.storage.from(bucket).remove([previous.path]);
+    if (previous?.path && previous.path !== path && previous.canRemove) {
+      const cleanup = await admin.storage.from(bucket).remove([previous.path]);
+      if (!cleanup.error)
+        await admin.from(receiptObjects).delete().eq("path", previous.path);
+    }
     return req.method === "PUT"
       ? new Response(null, { status: 204, headers })
       : json(result.data, 201);
