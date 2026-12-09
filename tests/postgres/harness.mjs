@@ -37,7 +37,7 @@ export async function createDatabase() {
     "20261204170911_profile_settings.sql",
     "20261208225048_homeledger_issue_28_fixes.sql",
     "20261208230739_preserve_house_onboarding_draft.sql",
-    "20261209224315_receipt_ownership_and_push_abuse_controls.sql",
+    "20261209232316_receipt_ownership_and_push_abuse_controls.sql",
   ])
     await db.exec(await read("../../supabase/migrations/" + file));
   const as = async (i) => {

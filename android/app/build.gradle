@@ -2,11 +2,6 @@ plugins {
     id 'com.android.application'
 }
 
-// Firebase config is supplied locally by the project owner. Keep builds usable
-// before that file exists, and enable FCM automatically once it is added.
-def firebaseConfig = file('google-services.json').exists()
-if (firebaseConfig) apply plugin: 'com.google.gms.google-services'
-
 def signingValues = [
     path: System.getenv('SOFTHOME_KEYSTORE_PATH'),
     storePassword: System.getenv('SOFTHOME_KEYSTORE_PASSWORD'),
@@ -28,14 +23,13 @@ android {
         applicationId "com.softhome.app"
         minSdk 24
         targetSdk 34
-        versionCode 15
-        versionName "1.8.3"
+        versionCode 10
+        versionName "1.6.2"
         def serviceUrl = (project.findProperty('softHomeUrl') ?: '').toString()
         if (serviceUrl && !serviceUrl.startsWith('https://')) {
             throw new GradleException('softHomeUrl must use HTTPS')
         }
         buildConfigField 'String', 'SOFT_HOME_URL', '"' + serviceUrl.replace('\\', '\\\\').replace('"', '\\"') + '"'
-        buildConfigField 'boolean', 'FIREBASE_CONFIGURED', firebaseConfig.toString()
     }
 
     signingConfigs {
@@ -73,6 +67,4 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.webkit:webkit:1.12.0'
     implementation 'com.google.android.material:material:1.12.0'
-    implementation platform('com.google.firebase:firebase-bom:35.2.0')
-    implementation 'com.google.firebase:firebase-messaging'
 }

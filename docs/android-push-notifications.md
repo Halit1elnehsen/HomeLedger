@@ -51,7 +51,7 @@ that same home. Receipt photos and email addresses are never included.
 
    Confirm only the migrations you expect are pending. The relevant sequence is
    `20261204115405_android_push_notifications.sql`, the later HomeLedger issue
-   fixes, and `20261209224315_receipt_ownership_and_push_abuse_controls.sql`.
+   fixes, and `20261209232316_receipt_ownership_and_push_abuse_controls.sql`.
    If an earlier migration is unexpectedly pending, stop and review that list
    before applying anything. Preview the remote plan first:
 

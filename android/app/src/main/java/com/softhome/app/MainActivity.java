@@ -3,8 +3,6 @@ package com.softhome.app;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.view.View;
 import android.graphics.Color;
 import android.os.Build;
@@ -17,7 +15,6 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
-import android.provider.Settings;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -32,29 +29,16 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
-import androidx.core.app.NotificationManagerCompat;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
 import java.io.File;
 import java.io.IOException;
-import com.google.firebase.FirebaseApp;
-import com.google.firebase.messaging.FirebaseMessaging;
 
 public class MainActivity extends AppCompatActivity {
-    private static MainActivity activeActivity;
     private WebView webView;
     private ValueCallback<Uri[]> uploadMessage;
     private Uri cameraUri;
     private File cameraFile;
-    private boolean pushPromptRequested = false;
-    private final ActivityResultLauncher<String> notificationPermission = registerForActivityResult(
-            new ActivityResultContracts.RequestPermission(), granted -> {
-                if (granted || Build.VERSION.SDK_INT < 33) {
-                    getSharedPreferences("appearance", MODE_PRIVATE).edit()
-                            .putBoolean("push_enabled", true).apply();
-                    registerPushToken();
-                }
-            });
 
     private final ActivityResultLauncher<String> galleryPicker = registerForActivityResult(
             new ActivityResultContracts.GetContent(), uri -> finishUpload(uri));
@@ -82,13 +66,11 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        activeActivity = this;
         setContentView(R.layout.activity_main);
         webView = findViewById(R.id.webview);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         applySystemTheme(getSharedPreferences("appearance", MODE_PRIVATE).getString("theme", "light"));
         webView.addJavascriptInterface(new AppearanceBridge(), "SoftHomeNative");
-        createNotificationChannel();
         cleanOldPhotos();
 
         final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
@@ -166,39 +148,18 @@ public class MainActivity extends AppCompatActivity {
 
     private boolean isTrustedOrigin(Uri uri) {
         String scheme = uri.getScheme();
-        if ("blob".equals(scheme)) {
-            String value = uri.toString();
-            if (value.startsWith("blob:https://appassets.androidplatform.net/")) return true;
-            if (BuildConfig.SOFT_HOME_URL.isEmpty()) return false;
-            Uri configured = Uri.parse(BuildConfig.SOFT_HOME_URL);
-            return value.startsWith("blob:" + httpsOrigin(configured) + "/");
-        }
+        if ("blob".equals(scheme) || "data".equals(scheme)) return true; // receipt previews created by the page itself
         if (!"https".equals(scheme)) return false;
-        Uri appAssets = Uri.parse("https://appassets.androidplatform.net");
-        if (sameHttpsOrigin(uri, appAssets)) return true;
-        return !BuildConfig.SOFT_HOME_URL.isEmpty()
-                && sameHttpsOrigin(uri, Uri.parse(BuildConfig.SOFT_HOME_URL));
-    }
-
-    private boolean sameHttpsOrigin(Uri left, Uri right) {
-        return "https".equals(left.getScheme()) && "https".equals(right.getScheme())
-                && left.getHost() != null && left.getHost().equalsIgnoreCase(right.getHost())
-                && effectiveHttpsPort(left) == effectiveHttpsPort(right);
-    }
-
-    private int effectiveHttpsPort(Uri uri) {
-        return uri.getPort() == -1 ? 443 : uri.getPort();
-    }
-
-    private String httpsOrigin(Uri uri) {
-        return "https://" + uri.getHost()
-                + (effectiveHttpsPort(uri) == 443 ? "" : ":" + effectiveHttpsPort(uri));
+        String host = uri.getHost();
+        if ("appassets.androidplatform.net".equals(host)) return true;
+        if (BuildConfig.SOFT_HOME_URL.isEmpty()) return false;
+        return host != null && host.equals(Uri.parse(BuildConfig.SOFT_HOME_URL).getHost());
     }
 
     private void applySystemTheme(String theme) {
         boolean dark = "dark".equals(theme);
-        int background = Color.parseColor(dark ? "#211b17" : "#fcf4e8");
-        int navigation = Color.parseColor(dark ? "#211b17" : "#fffaf2");
+        int background = Color.parseColor(dark ? "#17231e" : "#f4f6f2");
+        int navigation = Color.parseColor(dark ? "#21312a" : "#fbfcfa");
         getWindow().setStatusBarColor(background);
         getWindow().setNavigationBarColor(navigation);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -221,105 +182,6 @@ public class MainActivity extends AppCompatActivity {
                     getSharedPreferences("appearance", MODE_PRIVATE).edit().putString("theme", theme).apply();
             });
         }
-
-        @JavascriptInterface
-        public void enableExpenseNotifications() {
-            runOnUiThread(() -> {
-                if (!BuildConfig.FIREBASE_CONFIGURED || pushPromptRequested) return;
-                pushPromptRequested = true;
-                android.content.SharedPreferences preferences = getSharedPreferences("appearance", MODE_PRIVATE);
-                if (preferences.getBoolean("push_prompted", false)) {
-                    boolean notificationsAllowed = NotificationManagerCompat.from(MainActivity.this)
-                            .areNotificationsEnabled() && (Build.VERSION.SDK_INT < 33
-                            || ContextCompat.checkSelfPermission(MainActivity.this,
-                            Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED);
-                    if (notificationsAllowed && (preferences.getBoolean("push_enabled", false)
-                            || !preferences.getBoolean("push_declined", false))) {
-                        preferences.edit().putBoolean("push_enabled", true).apply();
-                        registerPushToken();
-                    }
-                    return;
-                }
-                preferences.edit().putBoolean("push_prompted", true).apply();
-                new AlertDialog.Builder(MainActivity.this)
-                    .setTitle("Ev harcaması bildirimleri")
-                    .setMessage("Ev arkadaşların ortak harcama eklediğinde, uygulama kapalı olsa bile haber verelim mi?")
-                    .setCancelable(false)
-                    .setNegativeButton("Şimdi değil", (dialog, which) ->
-                            preferences.edit().putBoolean("push_declined", true).apply())
-                    .setPositiveButton("Bildirimleri aç", (dialog, which) -> {
-                        preferences.edit().putBoolean("push_declined", false).apply();
-                        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
-                                MainActivity.this, Manifest.permission.POST_NOTIFICATIONS)
-                                != PackageManager.PERMISSION_GRANTED) {
-                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
-                        } else {
-                            preferences.edit().putBoolean("push_enabled", true).apply();
-                            registerPushToken();
-                        }
-                    }).show();
-            });
-        }
-
-        @JavascriptInterface
-        public void openExpenseNotificationSettings() {
-            runOnUiThread(() -> {
-                if (!BuildConfig.FIREBASE_CONFIGURED) return;
-                getSharedPreferences("appearance", MODE_PRIVATE).edit()
-                        .putBoolean("push_declined", false).apply();
-                Intent settings = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
-                try { startActivity(settings); }
-                catch (RuntimeException ignored) {
-                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.parse("package:" + getPackageName())));
-                }
-            });
-        }
-    }
-
-    private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-        NotificationChannel channel = new NotificationChannel(
-                "household_expenses", "Ev harcamaları", NotificationManager.IMPORTANCE_DEFAULT);
-        channel.setDescription("Ev arkadaşlarının eklediği ortak harcamalar");
-        getSystemService(NotificationManager.class).createNotificationChannel(channel);
-    }
-
-    private void registerPushToken() {
-        if (FirebaseApp.initializeApp(this) == null) {
-            Toast.makeText(this, "Bildirimler için Firebase yapılandırması henüz eklenmemiş.", Toast.LENGTH_LONG).show();
-            return;
-        }
-        FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> {
-            if (webView != null) webView.evaluateJavascript(
-                    "window.HomeLedgerPushToken && window.HomeLedgerPushToken(" +
-                            org.json.JSONObject.quote(token) + ")", null);
-        }).addOnFailureListener(error ->
-                Toast.makeText(this, "Bildirim kaydı yapılamadı. Daha sonra tekrar deneyebilirsin.", Toast.LENGTH_LONG).show());
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (webView == null || !BuildConfig.FIREBASE_CONFIGURED) return;
-        android.content.SharedPreferences preferences = getSharedPreferences("appearance", MODE_PRIVATE);
-        boolean permissionGranted = NotificationManagerCompat.from(this).areNotificationsEnabled()
-                && (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(
-                this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED);
-        if (preferences.getBoolean("push_prompted", false)
-                && !preferences.getBoolean("push_declined", false) && permissionGranted) {
-            preferences.edit().putBoolean("push_enabled", true).apply();
-            registerPushToken();
-        }
-    }
-
-    static void deliverPushToken(String token) {
-        MainActivity activity = activeActivity;
-        if (activity == null || activity.webView == null) return;
-        activity.runOnUiThread(() -> activity.webView.evaluateJavascript(
-                "window.HomeLedgerPushToken && window.HomeLedgerPushToken(" +
-                        org.json.JSONObject.quote(token) + ")", null));
     }
 
     private void requestCamera() {
@@ -375,7 +237,6 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        if (activeActivity == this) activeActivity = null;
         finishUpload(null);
         super.onDestroy();
     }

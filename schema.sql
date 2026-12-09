@@ -1,7 +1,0 @@
--- HomeLedger does not use this legacy, standalone schema draft.
--- Do not execute this file: it created an obsolete lowercase schema that
--- conflicts with the existing EF/Supabase tables and can mislead deployments.
---
--- Source of truth: supabase/migrations/*.sql
--- Existing-install bootstrap: supabase/bootstrap/upgrade-existing-supabase.sql
--- Human-readable schema map: database_schema.md
