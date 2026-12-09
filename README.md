@@ -28,6 +28,8 @@ Krem, kahve ve turuncu renkler ürünün ortak görsel dilini oluşturur. Ev öz
 | Eski Android WebView | Java / Android | `android/` | Önceki sürüm ve Android imza geçiş araçları; yeni Android derlemesinde kullanılmaz |
 | Eski .NET uygulaması | C# | `legacy/` | Arşiv; HomeLedger'ın güncel uygulaması değildir |
 
+GitHub Languages tüm depoyu gösterir: Dart Android uygulamasında, JavaScript/CSS/HTML web uygulamasında, PL/pgSQL ve TypeScript Supabase tarafında kullanılır; Java ile C# eski uygulama kaynaklarında korunur.
+
 Flutter'a geçiş, mevcut Supabase hesabını veya veritabanını değiştirmez. Android paket kimliği `com.softhome.app` olarak korunur; yayımlanacak güncellemenin aynı Android imza anahtarıyla imzalanması gerekir. Eski Java/WebView kaynakları ve arşivler geri dönüş için depoda tutulur.
 
 ## Yerelde çalıştırma
