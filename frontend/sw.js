@@ -1,5 +1,5 @@
 // Keep the suffix aligned with android/app/build.gradle's versionCode.
-const CACHE_NAME = "homeledger-shell-v15";
+const CACHE_NAME = "homeledger-shell-v10";
 const APP_SHELL = [
   "./index.html",
   "./manifest.json",
