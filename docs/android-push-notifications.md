@@ -43,20 +43,26 @@ that same home. Receipt photos and email addresses are never included.
    account and enter it only in the terminal prompt; never send it in chat.
    Linking may ask for the database password; enter it in the terminal prompt.
    Do not paste either value into a message.
-5. Check which migrations are pending before changing the live database. Review the list before running `db push`; this command changes the linked production project:
+5. Check which migrations are pending before changing the live database. Recent Supabase CLI versions require `--remote` for database commands; without it, they target the local stack. Review the list before applying anything:
 
    ```powershell
-   npx supabase migration list
+   npx supabase migration list --remote
    ```
 
    Confirm only the migrations you expect are pending. The relevant sequence is
    `20261204115405_android_push_notifications.sql`, the later HomeLedger issue
    fixes, and `20261209224315_receipt_ownership_and_push_abuse_controls.sql`.
    If an earlier migration is unexpectedly pending, stop and review that list
-   before applying anything. Apply reviewed migrations in timestamp order:
+   before applying anything. Preview the remote plan first:
 
    ```powershell
-   npx supabase db push
+   npx supabase db push --remote --dry-run
+   ```
+
+   If the target and pending migrations are correct, apply them:
+
+   ```powershell
+   npx supabase db push --remote
    ```
 
 6. Allow only the production web app origins that should call the browser
@@ -69,7 +75,9 @@ that same home. Receipt photos and email addresses are never included.
    ```
 
    This setting is shared by the receipt and push functions. Never use `*` or
-   put credentials in the origin list.
+   put credentials in the origin list. If the web app has not been published,
+   this secret can be omitted for native Android; the app WebView origin is
+   already allowed.
 7. Add the service account JSON as the Supabase Edge Function secret. In
    PowerShell, from the repository root:
 
@@ -82,14 +90,17 @@ that same home. Receipt photos and email addresses are never included.
    The command sends the value directly to Supabase; do not print it or paste it
    into chat. Supabase already provides the project URL and server key to
    Edge Functions.
-8. Deploy both functions after the migration is applied:
+8. Confirm that the secret name `FCM_SERVICE_ACCOUNT_JSON` appears in
+   `npx supabase secrets list`. The command lists names only; never display,
+   copy, or share secret values.
+9. Deploy both functions after the migration is applied:
 
    ```powershell
    npx supabase functions deploy softhome-push
    npx supabase functions deploy softhome-receipts
    ```
 
-9. Build and install the Flutter Android APK. On first signed-in use, choose **Bildirimleri aç** and allow notifications in Android. Each housemate does this on their own phone. Later, change the choice from **Profil → Telefon bildirimleri**.
+10. Build and install the Flutter Android APK. On first signed-in use, choose **Bildirimleri aç** and allow notifications in Android. Each housemate does this on their own phone. Later, change the choice from **Profil → Telefon bildirimleri**.
 
 ## What to expect
 
