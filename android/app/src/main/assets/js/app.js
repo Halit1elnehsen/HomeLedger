@@ -79,6 +79,9 @@ const dateName = (d) =>
   new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short" }).format(
     new Date(d + "T12:00:00"),
   );
+const localDate = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const currentMonth = () => localDate().slice(0, 7);
 const categories = [
   { id: "home", name: "Kira", icon: "home", color: "#648362" },
   { id: "market", name: "Market", icon: "market", color: "#b6c68d" },
@@ -89,12 +92,13 @@ const categories = [
 ];
 let data = {
   members: [],
+  formerMembers: [],
   expenses: [],
   payments: [],
   theme: localStorage.getItem("softhome_theme") || "light",
   household: null,
 };
-let month = new Date().toISOString().slice(0, 7),
+let month = currentMonth(),
   page = "overview",
   filter = "all",
   search = "",
@@ -105,11 +109,14 @@ let month = new Date().toISOString().slice(0, 7),
   setupBusy = false,
   editingExpenseId = null;
 const getMember = (id) =>
-  data.members.find((m) => m.id === id) || {
+  data.members.find((m) => m.id === id) ||
+  data.formerMembers.find((m) => m.id === id) || {
     id,
     name: "Eski ev arkadaşı",
+    former: true,
     className: "avatar-new",
   };
+const allMembers = () => [...data.members, ...data.formerMembers];
 const avatar = (id, size = "") => {
   const m = getMember(id);
   return `<span class="avatar ${escapeHTML(m.className || "avatar-new")} ${size}" aria-hidden="true">${escapeHTML(m.name.charAt(0))}</span>`;
@@ -160,7 +167,7 @@ function hydrate() {
 
 function totals() {
   const totals = Object.fromEntries(
-    data.members.map((m) => [m.id, { paid: 0, share: 0, net: 0 }]),
+    allMembers().map((m) => [m.id, { paid: 0, share: 0, net: 0 }]),
   );
   for (const e of currentExpenses()) {
     if (!totals[e.payer]) continue;
@@ -207,7 +214,7 @@ function transfers() {
 function heading(title, subtitle) {
   const months = [
     ...new Set([
-      new Date().toISOString().slice(0, 7),
+      currentMonth(),
       month,
       ...data.expenses.map((e) => e.date.slice(0, 7)),
     ]),
@@ -277,7 +284,7 @@ function overview() {
 function expenses() {
   return (
     heading("Harcamalar", "Kimin ne ödediği, neyin paylaşıldığı burada.") +
-    `<div class="filters"><div class="search"><span>${icon("search")}</span><input id="expense-search" type="search" placeholder="Harcamalarda ara..." aria-label="Harcamalarda ara" value="${escapeHTML(search)}"></div><div class="filter-chips" aria-label="Harcama kategorileri">${[{ id: "all", name: "Tümü" }, ...categories.filter((c) => ["home", "market", "bill", "food"].includes(c.id))].map((c) => `<button class="filter-chip" data-filter="${c.id}" aria-pressed="${filter === c.id}">${c.name}</button>`).join("")}</div></div><div id="expense-results">${expenseResults()}</div>`
+    `<div class="filters"><div class="search"><span>${icon("search")}</span><input id="expense-search" type="search" placeholder="Harcamalarda ara..." aria-label="Harcamalarda ara" value="${escapeHTML(search)}"></div><div class="filter-chips" aria-label="Harcama kategorileri">${[{ id: "all", name: "Tümü" }, ...categories].map((c) => `<button class="filter-chip" data-filter="${c.id}" aria-pressed="${filter === c.id}">${c.name}</button>`).join("")}</div></div><div id="expense-results">${expenseResults()}</div>`
   );
 }
 function expenseResults() {
@@ -292,7 +299,7 @@ function balances() {
   const t = totals(),
     debt = transfers();
   const owner = data.household.ownerId === data.meId;
-  const members = [...data.members].sort((a, b) =>
+  const members = allMembers().sort((a, b) =>
     a.id === "me" ? -1 : b.id === "me" ? 1 : a.name.localeCompare(b.name, "tr"),
   );
   return (
@@ -300,7 +307,7 @@ function balances() {
       "Kim kime ödeyecek?",
       "Harcamalarımız ve aramızdaki hesap tek bir yerde.",
     ) +
-    `<section class="transfer-panel settlement-first"><div class="section-heading"><div><h2>Aramızdaki hesap</h2><p class="section-note">Ödeme yapıldıktan sonra kaydet; herkesin bakiyesi güncellensin.</p></div><span class="status-tag">${debt.length ? debt.length + " ödeme" : "Dengede"}</span></div>${debt.length ? debt.map((p, i) => `<div class="transfer"><div class="transfer-people"><span class="person">${avatar(p.from)}<strong>${escapeHTML(getMember(p.from).name)}</strong></span>${icon("arrow")}<span class="person">${avatar(p.to)}<strong>${escapeHTML(getMember(p.to).name)}</strong></span></div><strong class="transfer-amount">${money(p.cents)}</strong>${owner || p.from === "me" ? `<button class="button button-secondary" data-pay="${i}">${icon("check")}Ödemeyi kaydet</button>` : `<span class="section-note">Ödemeyi yapan kişi kaydedebilir.</span>`}</div>`).join("") : `<div class="success-state">${icon("check")}<strong>Hesaplar tamam.</strong><p>Bu ay için açık ödeme bulunmuyor.</p></div>`}</section>
+    `<section class="transfer-panel settlement-first"><div class="section-heading"><div><h2>Aramızdaki hesap</h2><p class="section-note">Ödeme yapıldıktan sonra kaydet; herkesin bakiyesi güncellensin.</p></div><span class="status-tag">${debt.length ? debt.length + " ödeme" : "Dengede"}</span></div>${debt.length ? debt.map((p) => { const archived = getMember(p.from).former || getMember(p.to).former; return `<div class="transfer"><div class="transfer-people"><span class="person">${avatar(p.from)}<strong>${escapeHTML(getMember(p.from).name)}</strong></span>${icon("arrow")}<span class="person">${avatar(p.to)}<strong>${escapeHTML(getMember(p.to).name)}</strong></span></div><strong class="transfer-amount">${money(p.cents)}</strong>${archived ? `<span class="section-note">Bu, geçmiş ev arkadaşı kaydıdır; ödeme uygulamada kaydedilemez.</span>` : owner || p.from === "me" ? `<button class="button button-secondary" data-pay-from="${escapeHTML(p.from)}" data-pay-to="${escapeHTML(p.to)}" data-pay-cents="${p.cents}" data-pay-month="${escapeHTML(month)}">${icon("check")}Ödemeyi kaydet</button>` : `<span class="section-note">Ödemeyi yapan kişi kaydedebilir.</span>`}</div>`; }).join("") : `<div class="success-state">${icon("check")}<strong>Hesaplar tamam.</strong><p>Bu ay için açık ödeme bulunmuyor.</p></div>`}</section>
     <div class="section-heading spending-heading"><div><h2>Kim ne harcadı?</h2><p class="section-note">${monthName(month)} · Her kişinin ödediği harcamalar.</p></div></div>
     <div class="member-balances">${members
       .map((m) => {
@@ -340,7 +347,11 @@ function profile() {
   const founder = data.members.find(
     (m) => m.serverId === data.household.ownerId,
   );
-  return `<div class="profile-heading"><p class="greeting">KENDİ HESABIN, ORTAK EVİN</p><h1>Profilim ve ayarlar</h1><p class="page-subtitle">Hesabın ve evine ait tüm ayarlar.</p></div><div class="profile-grid"><section class="account-card"><span class="avatar avatar-me profile-avatar">${escapeHTML(me.name.charAt(0))}</span><h2>${escapeHTML(me.name)}</h2><p class="account-email">${escapeHTML(data.email)}</p><span class="verified-account">${icon("shield")}E-posta doğrulandı</span><dl class="account-facts"><div><dt>Ev</dt><dd>${escapeHTML(data.household.name)}</dd></div><div><dt>Rolün</dt><dd>${escapeHTML(me.role)}</dd></div><div><dt>Evi kuran</dt><dd>${escapeHTML(founder?.name || "Ev yöneticisi")}</dd></div></dl></section><section class="profile-settings"><h2>Ayarlar</h2>${owner ? `<button class="settings-row" data-action="house-settings"><span class="settings-icon">${icon("building")}</span><span><strong>Ev ayarları</strong><small>Ev adı ve aylık bütçe</small></span>${icon("arrow")}</button><button class="settings-row" data-action="house"><span class="settings-icon">${icon("users")}</span><span><strong>Ev arkadaşlarını davet et</strong><small>Katılım kodunu oluştur ve paylaş</small></span>${icon("arrow")}</button>` : `<div class="settings-note">${icon("building")}Ev adı ve bütçe, ev yöneticin tarafından düzenlenir.</div>`}<button class="settings-row" data-action="theme"><span class="settings-icon">${icon(data.theme === "dark" ? "sun" : "moon")}</span><span><strong>Görünüm</strong><small>${data.theme === "dark" ? "Koyu görünüm açık" : "Açık görünüm açık"}</small></span>${icon("arrow")}</button><button class="settings-row" data-action="help"><span class="settings-icon">${icon("help")}</span><span><strong>Nasıl çalışır?</strong><small>Harcamalar ve ödeme kayıtları</small></span>${icon("arrow")}</button><button class="settings-row danger-row" data-action="delete-account"><span class="settings-icon">${icon("x")}</span><span><strong>Hesabımı sil</strong><small>Hesabını ve kişisel verilerini kalıcı olarak sil</small></span>${icon("arrow")}</button><button class="settings-row logout-row" data-action="logout"><span class="settings-icon">${icon("lock")}</span><span><strong>Çıkış yap</strong><small>${escapeHTML(data.email)}</small></span>${icon("arrow")}</button></section></div>`;
+  return `<div class="profile-heading"><p class="greeting">KENDİ HESABIN, ORTAK EVİN</p><h1>Profilim ve ayarlar</h1><p class="page-subtitle">Hesabın ve evine ait tüm ayarlar.</p></div><div class="profile-grid"><section class="account-card"><span class="avatar avatar-me profile-avatar">${escapeHTML(me.name.charAt(0))}</span><h2>${escapeHTML(me.name)}</h2><p class="account-email">${escapeHTML(data.email)}</p><span class="verified-account">${icon("shield")}E-posta doğrulandı</span><dl class="account-facts"><div><dt>Ev</dt><dd>${escapeHTML(data.household.name)}</dd></div><div><dt>Rolün</dt><dd>${escapeHTML(me.role)}</dd></div><div><dt>Evi kuran</dt><dd>${escapeHTML(founder?.name || "Ev yöneticisi")}</dd></div></dl></section><section class="profile-settings"><h2>Ayarlar</h2><button class="settings-row" data-action="edit-profile"><span class="settings-icon">${icon("profile")}</span><span><strong>Kişisel bilgileri düzenle</strong><small>Adını veya e-posta adresini değiştir</small></span>${icon("arrow")}</button>${owner ? `<button class="settings-row" data-action="house-settings"><span class="settings-icon">${icon("building")}</span><span><strong>Ev ayarları</strong><small>Ev adı ve aylık bütçe</small></span>${icon("arrow")}</button><button class="settings-row" data-action="house"><span class="settings-icon">${icon("users")}</span><span><strong>Ev arkadaşlarını davet et</strong><small>Katılım kodunu oluştur ve paylaş</small></span>${icon("arrow")}</button>` : `<div class="settings-note">${icon("building")}Ev adı ve bütçe, ev yöneticin tarafından düzenlenir.</div>`}<button class="settings-row" data-action="theme"><span class="settings-icon">${icon(data.theme === "dark" ? "sun" : "moon")}</span><span><strong>Görünüm</strong><small>${data.theme === "dark" ? "Koyu görünüm açık" : "Açık görünüm açık"}</small></span>${icon("arrow")}</button>${window.SoftHomeNative ? `<button class="settings-row" data-action="push-settings"><span class="settings-icon">${icon("bell")}</span><span><strong>Telefon bildirimleri</strong><small>Harcama bildirimlerini aç veya kapat</small></span>${icon("arrow")}</button>` : ""}<button class="settings-row" data-action="help"><span class="settings-icon">${icon("help")}</span><span><strong>Nasıl çalışır?</strong><small>Harcamalar ve ödeme kayıtları</small></span>${icon("arrow")}</button><button class="settings-row danger-row" data-action="delete-account"><span class="settings-icon">${icon("x")}</span><span><strong>Hesabımı sil</strong><small>Hesabını ve kişisel verilerini kalıcı olarak sil</small></span>${icon("arrow")}</button><button class="settings-row logout-row" data-action="logout"><span class="settings-icon">${icon("lock")}</span><span><strong>Çıkış yap</strong><small>${escapeHTML(data.email)}</small></span>${icon("arrow")}</button></section></div>`;
+}
+function openProfileEdit() {
+  const me = getMember("me");
+  info("Kişisel bilgileri düzenle", `<div class="profile-edit-body"><form id="profile-name-form" class="profile-edit-form"><label for="profile-name">Ad soyad</label><input id="profile-name" name="name" value="${escapeHTML(me.name)}" maxlength="80" autocomplete="name" required><button class="button button-primary" type="submit">Adı kaydet</button></form><form id="profile-email-form" class="profile-edit-form"><label for="profile-email">E-posta adresi</label><input id="profile-email" name="email" type="email" value="${escapeHTML(data.email)}" maxlength="254" autocomplete="email" required><p class="profile-edit-note">Yeni e-posta adresine gelen 6 haneli kodu bu ekranda doğrula.</p><button class="button button-secondary" type="submit">E-posta değişikliğini başlat</button></form></div>`);
 }
 function openHouseSettings() {
   if (data.household.ownerId !== data.meId) return;
@@ -386,6 +397,7 @@ function showToast(message) {
   toastTimer = setTimeout(() => ($("#toast").hidden = true), 3800);
 }
 function openDialog(dialog) {
+  if (dialog.open) return;
   lastFocus = document.activeElement;
   dialog.showModal();
 }
@@ -400,8 +412,15 @@ function info(title, html) {
   openDialog($("#info-dialog"));
 }
 function parseCents(value) {
-  let s = String(value).trim().replace(/\s/g, "");
-  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  let s = String(value).trim();
+  if (!s) return NaN;
+  if (s.includes(",")) {
+    if (!/^(?:\d{1,3}(?:[. ]\d{3})*|\d+)(?:,\d{1,2})?$/.test(s))
+      return NaN;
+    s = s.replace(/[. ]/g, "").replace(",", ".");
+  } else if (/^\d{1,3}(?:\.\d{3})+$/.test(s) || /^\d{1,3}(?: \d{3})+$/.test(s)) {
+    s = s.replace(/[. ]/g, "");
+  }
   if (!/^\d+(\.\d{1,2})?$/.test(s)) return NaN;
   return Math.round(Number(s) * 100);
 }
@@ -424,26 +443,44 @@ function openExpense(editing = null) {
   form.reset();
   editingExpenseId = editing ? editing.id : null;
   $("#expense-title").textContent = editing ? "Harcamayı düzenle" : "Harcama ekle";
-  $(".receipt-field").hidden = Boolean(editing);
+  $(".receipt-field").hidden = false;
+  $("#receipt-existing").hidden = !editing?.receiptUrl;
+  $(".receipt-picker strong").textContent = editing?.receiptUrl
+    ? "Yeni fotoğraf seç"
+    : "Fotoğraf seç";
   $("#expense-category").innerHTML = categories
     .map((c) => `<option value="${c.id}">${c.name}</option>`)
     .join("");
   $("#expense-category").value = "market";
-  $("#expense-payer").innerHTML = data.members
+  const retainedFormer = editing
+    ? data.formerMembers.filter(
+        (m) => m.id === editing.payer || editing.split.includes(m.id),
+      )
+    : [];
+  $("#expense-payer").innerHTML = [...data.members, ...retainedFormer]
     .map(
       (m) =>
-        `<option value="${escapeHTML(m.id)}">${escapeHTML(m.name)}${m.id === "me" ? " (Sen)" : ""}</option>`,
+        `<option value="${escapeHTML(m.id)}" ${m.former ? "disabled" : ""}>${escapeHTML(m.name)}${m.id === "me" ? " (Sen)" : ""}</option>`,
     )
     .join("");
+  $("#expense-payer").disabled = Boolean(
+    editing && getMember(editing.payer).former,
+  );
   $("#split-members").innerHTML = data.members
     .map(
       (m) =>
         `<label><input type="checkbox" name="split" value="${escapeHTML(m.id)}" checked>${escapeHTML(m.name)}${m.id === "me" ? " (Sen)" : ""}</label>`,
     )
-    .join("");
+    .join("") + retainedFormer
+      .filter((m) => editing.split.includes(m.id))
+      .map(
+        (m) =>
+          `<label class="former-split"><input type="checkbox" checked disabled>${escapeHTML(m.name)} <small>(geçmiş paylaşım korunuyor)</small></label><input type="hidden" name="split" value="${escapeHTML(m.id)}">`,
+      )
+      .join("");
   $("#expense-date").value =
-    month === new Date().toISOString().slice(0, 7)
-      ? new Date().toISOString().slice(0, 10)
+    month === currentMonth()
+      ? localDate()
       : month + "-01";
   clearReceipt();
   if (editing) {
@@ -500,15 +537,6 @@ document.addEventListener("click", async (event) => {
       (x) => String(x.id) === editButton.dataset.editExpense,
     );
     if (!e || !canManageExpense(e)) return;
-    if (
-      !data.members.some((m) => m.id === e.payer) ||
-      e.split.some((id) => !data.members.some((m) => m.id === id))
-    ) {
-      showToast(
-        "Evden ayrılan biri bu harcamada yer alıyor. Harcamayı silip yeniden ekleyebilirsin.",
-      );
-      return;
-    }
     closeDialog($("#info-dialog"));
     openExpense(e);
     return;
@@ -569,39 +597,70 @@ document.addEventListener("click", async (event) => {
     render();
     return;
   }
-  const pay = event.target.closest("[data-pay]");
+  const pay = event.target.closest("[data-pay-from]");
   if (pay) {
-    const p = transfers()[Number(pay.dataset.pay)];
-    if (!p) return;
+    const p = {
+      from: pay.dataset.payFrom,
+      to: pay.dataset.payTo,
+      cents: Number(pay.dataset.payCents),
+      month: pay.dataset.payMonth,
+    };
+    const current = transfers().some(
+      (item) =>
+        item.from === p.from &&
+        item.to === p.to &&
+        item.cents === p.cents &&
+        p.month === month,
+    );
+    if (!current) {
+      showToast("Bakiyeler güncellendi. Ödeme bilgisini yeniden kontrol et.");
+      return;
+    }
     info(
       "Ödemeyi kaydet",
-      `<div class="info-body"><p><strong>${escapeHTML(getMember(p.from).name)}</strong> tarafından <strong>${escapeHTML(getMember(p.to).name)}</strong> kişisine yapılan <strong>${money(p.cents)}</strong> ödemeyi kayıtlarına ekle.</p><p>Bu işlem para transferi yapmaz; yalnızca evin hesaplarını günceller.</p><button class="button button-primary" data-confirm-payment="${Number(pay.dataset.pay)}">${icon("check")}Ödendi olarak kaydet</button></div>`,
+      `<div class="info-body"><p><strong>${escapeHTML(getMember(p.from).name)}</strong> tarafından <strong>${escapeHTML(getMember(p.to).name)}</strong> kişisine yapılan <strong>${money(p.cents)}</strong> ödemeyi kayıtlarına ekle.</p><p>Bu işlem para transferi yapmaz; yalnızca evin hesaplarını günceller.</p><button class="button button-primary" data-confirm-payment-from="${escapeHTML(p.from)}" data-confirm-payment-to="${escapeHTML(p.to)}" data-confirm-payment-cents="${p.cents}" data-confirm-payment-month="${escapeHTML(p.month)}">${icon("check")}Ödendi olarak kaydet</button></div>`,
     );
     return;
   }
-  const confirm = event.target.closest("[data-confirm-payment]");
+  const confirm = event.target.closest("[data-confirm-payment-from]");
   if (confirm) {
-    const p = transfers()[Number(confirm.dataset.confirmPayment)];
-    if (p) {
-      confirm.disabled = true;
-      try {
-        await api("/api/workspace/payments", {
-          method: "POST",
-          body: JSON.stringify({
-            fromUserId: getMember(p.from).serverId,
-            toUserId: getMember(p.to).serverId,
-            cents: p.cents,
-            month,
-            requestId: crypto.randomUUID(),
-          }),
-        });
-        closeDialog($("#info-dialog"));
-        await loadWorkspace();
-        showToast("Ödeme kaydedildi. Bakiyeler güncellendi.");
-      } catch (e) {
-        showToast(e.message);
-        confirm.disabled = false;
-      }
+    const p = {
+      from: confirm.dataset.confirmPaymentFrom,
+      to: confirm.dataset.confirmPaymentTo,
+      cents: Number(confirm.dataset.confirmPaymentCents),
+      month: confirm.dataset.confirmPaymentMonth,
+    };
+    const stillCurrent = transfers().some(
+      (item) =>
+        item.from === p.from &&
+        item.to === p.to &&
+        item.cents === p.cents &&
+        p.month === month,
+    );
+    if (!stillCurrent) {
+      showToast("Bakiyeler değişti. Güncel ödeme bilgisini yeniden aç.");
+      closeDialog($("#info-dialog"));
+      void loadWorkspace();
+      return;
+    }
+    confirm.disabled = true;
+    try {
+      await api("/api/workspace/payments", {
+        method: "POST",
+        body: JSON.stringify({
+          fromUserId: getMember(p.from).serverId,
+          toUserId: getMember(p.to).serverId,
+          cents: p.cents,
+          month: p.month,
+          requestId: crypto.randomUUID(),
+        }),
+      });
+      closeDialog($("#info-dialog"));
+      await loadWorkspace();
+      showToast("Ödeme kaydedildi. Bakiyeler güncellendi.");
+    } catch (e) {
+      showToast(e.message);
+      confirm.disabled = false;
     }
     return;
   }
@@ -612,6 +671,11 @@ document.addEventListener("click", async (event) => {
     return;
   }
   if (action === "house-settings") openHouseSettings();
+  if (action === "edit-profile") openProfileEdit();
+  if (action === "push-settings") {
+    window.SoftHomeNative?.openExpenseNotificationSettings?.();
+    return;
+  }
   if (action === "refresh") void refreshWorkspace();
   if (action === "add") openExpense();
   if (action === "remove-receipt") clearReceipt();
@@ -684,7 +748,7 @@ $("#expense-form").addEventListener("submit", async (event) => {
   $$(".field-error").forEach((e) => (e.textContent = ""));
   $$("[aria-invalid]").forEach((e) => e.removeAttribute("aria-invalid"));
   if (!name) {
-    $("#name-error").textContent = "Harcama için kısa bir açıklama yaz.";
+    $("#expense-name-error").textContent = "Harcama için kısa bir açıklama yaz.";
     $("#expense-name").setAttribute("aria-invalid", "true");
     errors.push(["expense-name", "Harcama açıklamasını yaz."]);
   }
@@ -723,11 +787,21 @@ $("#expense-form").addEventListener("submit", async (event) => {
   button.disabled = true;
   button.textContent = "Kaydediliyor…";
   try {
+    const previousExpense =
+      editingExpenseId === null
+        ? null
+        : data.expenses.find((e) => String(e.id) === String(editingExpenseId));
+    const payer = String(
+      form.get("payer") ||
+        (previousExpense && getMember(previousExpense.payer).former
+          ? previousExpense.payer
+          : ""),
+    );
     const payload = {
       name,
       cents,
       category: String(form.get("category")),
-      payerId: getMember(String(form.get("payer"))).serverId,
+      payerId: getMember(payer).serverId,
       date,
       participantIds: split.map((id) => getMember(id).serverId),
     };
@@ -736,6 +810,15 @@ $("#expense-form").addEventListener("submit", async (event) => {
         method: "PUT",
         body: JSON.stringify(payload),
       });
+      const receipt = $("#expense-receipt").files[0];
+      if (receipt) {
+        const body = new FormData();
+        body.append("receipt", receipt);
+        await api("/api/workspace/expenses/" + editingExpenseId + "/receipt", {
+          method: "PUT",
+          body,
+        });
+      }
     } else {
       const body = new FormData();
       body.append("payload", JSON.stringify(payload));
@@ -801,8 +884,10 @@ let csrfToken = "",
 let syncTimer,
   syncBusy = false,
   syncQueued = false,
+  refreshDeferred = false,
   syncGeneration = 0,
   workspaceRevision = 0;
+let offlineWasShown = false;
 let notificationState = { latestId: 0, unreadCount: 0, items: [] };
 let syncIdentity = "",
   observedActivityId = null;
@@ -811,6 +896,7 @@ function stopSync() {
   clearTimeout(syncTimer);
   window.SoftHomeRemote?.disconnect();
   syncQueued = false;
+  refreshDeferred = false;
   syncGeneration++;
   syncBusy = false;
   syncIdentity = "";
@@ -827,6 +913,33 @@ function updateNotificationBadge() {
       ? `Bildirimleri göster (${notificationState.unreadCount} okunmamış)`
       : "Bildirimleri göster",
   );
+}
+function showOfflineDialog(startup = false) {
+  const dialog = $("#offline-dialog"),
+    appReady = !$("#app-shell").hidden && Boolean(data.household),
+    opening = startup || !appReady;
+  offlineWasShown = true;
+  $("#offline-title").textContent = navigator.onLine
+    ? "HomeLedger'a ulaşılamıyor"
+    : "Bağlantı kesildi";
+  $("#offline-copy").textContent = opening
+    ? "Daha önce giriş yaptıysan hesabın korunur. Ev özetini ve harcamalarını bağlantı gelince yükleyip kaldığın yerden devam edebilirsin."
+    : "Ekrandaki bilgiler son eşitlenenler. İnternet gelene kadar yeni harcamalar ve değişiklikler kaydedilemez.";
+  $("#offline-status").textContent = navigator.onLine
+    ? "HomeLedger bağlantısı bekleniyor"
+    : "İnternet bağlantısı bulunamadı";
+  $("#offline-continue").hidden = !appReady;
+  $("#offline-retry").disabled = false;
+  $("#offline-retry").textContent = "Yeniden bağlan";
+  if (!dialog.open) dialog.showModal();
+}
+function recoverOffline() {
+  const wasOffline = offlineWasShown;
+  offlineWasShown = false;
+  if ($("#offline-dialog").open) $("#offline-dialog").close();
+  syncStatus("Ev ile bağlantı güncel");
+  if (wasOffline && !$("#app-shell").hidden)
+    showToast("Bağlantı geri geldi. Ev bilgileri yenilendi.");
 }
 function syncStatus(text) {
   const status = $("#sync-status");
@@ -874,15 +987,21 @@ async function syncWorkspace() {
       document.querySelector("dialog[open]") ||
       (document.activeElement?.closest("#page") &&
         document.activeElement.matches("input, textarea, select"));
-    if (state.latestId !== workspaceRevision && !editing) await loadWorkspace();
-    if (generation === syncGeneration) syncStatus("Ev ile bağlantı güncel");
+    if (state.latestId !== workspaceRevision) {
+      if (editing) refreshDeferred = true;
+      else {
+        await loadWorkspace();
+        refreshDeferred = false;
+      }
+    }
+    if (generation === syncGeneration) recoverOffline();
   } catch (error) {
     if (generation !== syncGeneration) return;
     if (error.status === 401) {
       showAuth();
       return;
     }
-    syncStatus("Bağlantı kesildi; yeniden deneniyor…");
+    showOfflineDialog();
   } finally {
     if (generation === syncGeneration) {
       syncBusy = false;
@@ -935,15 +1054,65 @@ async function openNotifications() {
   }
 }
 document.addEventListener("focusout", () => {
-  if (window.SoftHomeRemote && syncIdentity)
-    setTimeout(() => void syncWorkspace(), 0);
+  if (!window.SoftHomeRemote || !syncIdentity || !refreshDeferred) return;
+  setTimeout(() => {
+    if (
+      !refreshDeferred ||
+      document.querySelector("dialog[open]") ||
+      document.activeElement?.matches("input, textarea, select")
+    )
+      return;
+    refreshDeferred = false;
+    void syncWorkspace();
+  }, 0);
 });
 document.querySelectorAll("dialog").forEach((dialog) =>
   dialog.addEventListener("close", () => {
-    if (window.SoftHomeRemote && syncIdentity) void syncWorkspace();
+    if (dialog.id !== "offline-dialog" && window.SoftHomeRemote && syncIdentity) {
+      refreshDeferred = false;
+      void syncWorkspace();
+    }
   }),
 );
-window.addEventListener("online", () => void syncWorkspace());
+$("#offline-retry").addEventListener("click", () => {
+  if (!navigator.onLine) {
+    $("#offline-status").textContent =
+      "Wi-Fi veya mobil veriyi açıp yeniden dene.";
+    return;
+  }
+  const button = $("#offline-retry");
+  button.disabled = true;
+  button.textContent = "Bağlantı deneniyor…";
+  $("#offline-status").textContent = "HomeLedger bağlantısı kontrol ediliyor…";
+  if ($("#app-shell").hidden) void boot();
+  else if (syncIdentity) void syncWorkspace();
+  else void loadWorkspace().catch(() => showOfflineDialog());
+});
+$("#offline-continue").addEventListener("click", () =>
+  $("#offline-dialog").close(),
+);
+$("#offline-dialog").addEventListener("close", () => {
+  if (!offlineWasShown) return;
+  offlineWasShown = false;
+  if (!$("#app-shell").hidden) {
+    syncStatus(
+      "Çevrimdışı. Son eşitlenen bilgiler gösteriliyor; yeni kayıtlar kaydedilemez.",
+    );
+  } else {
+    $("#boot-dots").hidden = true;
+    $("#boot-message").textContent =
+      "HomeLedger ev bilgilerini yüklemek için internet bağlantısı bekliyor.";
+    $("#boot-retry").hidden = false;
+  }
+});
+window.addEventListener("offline", () => {
+  if (!$("#app-shell").hidden) showOfflineDialog();
+  else if (!$("#boot-shell").hidden) showOfflineDialog(true);
+});
+window.addEventListener("online", () => {
+  if (!$("#boot-shell").hidden) void boot();
+  else if (!$("#app-shell").hidden) void syncWorkspace();
+});
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) void syncWorkspace();
 });
@@ -1055,6 +1224,14 @@ async function loadWorkspace() {
           ? "avatar-me"
           : ["avatar-ayse", "avatar-deniz", "avatar-new"][i % 3],
     })),
+    formerMembers: (result.formerMembers || []).map((m) => ({
+      id: alias(m.id, myId),
+      serverId: m.id,
+      name: "Eski ev arkadaşı",
+      role: "Geçmiş ev arkadaşı",
+      former: true,
+      className: "avatar-new",
+    })),
     expenses: result.expenses.map((e) => ({
       ...e,
       payer: alias(e.payer, myId),
@@ -1082,6 +1259,7 @@ async function loadWorkspace() {
   $("#app-shell").hidden = false;
   render();
   startSync();
+  recoverOffline();
 }
 function authMessage(message, error = false) {
   const box = $("#auth-message");
@@ -1220,6 +1398,7 @@ function setAuthMode(mode) {
   $("#auth-message").hidden = true;
 }
 function showAuth() {
+  offlineWasShown = false;
   stopSync();
   document.querySelectorAll("dialog[open]").forEach((d) => d.close());
   $("#boot-shell").hidden = true;
@@ -1273,8 +1452,9 @@ async function boot() {
     else {
       $("#boot-dots").hidden = true;
       $("#boot-message").textContent =
-        e.message || "Eve bağlanılamadı. Bağlantını kontrol edip tekrar dene.";
+        "Daha önce giriş yaptıysan hesabın korunur. Ev bilgilerini yüklemek için internet bağlantısı gerekiyor.";
       $("#boot-retry").hidden = false;
+      showOfflineDialog(true);
     }
   }
 }
@@ -1327,7 +1507,7 @@ $("#auth-form").addEventListener("submit", async (event) => {
     return;
   }
   if (mode === "register" && !name.value.trim()) {
-    authFieldError(name, "name-error", "Adını ve soyadını gir.");
+    authFieldError(name, "auth-name-error", "Adını ve soyadını gir.");
     return;
   }
   if (["register", "reset", "reset-code"].includes(mode)) {
@@ -1494,6 +1674,54 @@ document.addEventListener("click", async (event) => {
   }
 });
 document.addEventListener("submit", async (event) => {
+  if (["profile-name-form", "profile-email-form", "profile-email-code-form"].includes(event.target.id)) {
+    event.preventDefault();
+    const form = new FormData(event.target),
+      button = event.target.querySelector('[type="submit"]'),
+      isName = event.target.id === "profile-name-form",
+      isEmailCode = event.target.id === "profile-email-code-form";
+    button.disabled = true;
+    try {
+      if (isEmailCode) {
+        await api("/api/auth/verify-email-change", {
+          method: "POST",
+          body: JSON.stringify({
+            email: event.target.dataset.email,
+            code: String(form.get("code")).trim(),
+          }),
+        });
+        closeDialog($("#info-dialog"));
+        await loadWorkspace();
+        showToast("E-posta adresin doğrulandı ve güncellendi.");
+        return;
+      }
+      if (isName) {
+        await api("/api/workspace/profile/name", {
+          method: "PUT",
+          body: JSON.stringify({ name: String(form.get("name")).trim() }),
+        });
+        closeDialog($("#info-dialog"));
+      } else {
+        const email = String(form.get("email")).trim().toLowerCase();
+        await api("/api/auth/change-email", {
+          method: "PUT",
+          body: JSON.stringify({ email }),
+        });
+        event.target.outerHTML = `<form id="profile-email-code-form" class="profile-edit-form profile-email-code-form" data-email="${escapeHTML(email)}"><p class="profile-edit-code-title">E-posta kodunu gir</p><p class="profile-edit-note"><strong>${escapeHTML(email)}</strong> adresine gönderilen 6 haneli kodu yaz. Bu pencereyi kapatma.</p><label for="profile-email-code">6 haneli doğrulama kodu</label><input id="profile-email-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" placeholder="000000" aria-label="6 haneli doğrulama kodu" required><button class="button button-primary" type="submit">E-postayı doğrula</button><button class="button button-secondary" type="button" id="profile-email-back">E-posta adresini değiştir</button></form>`;
+        $("#profile-email-code")?.focus();
+        showToast("6 haneli doğrulama kodunu e-posta adresine gönderdik.");
+        return;
+      }
+      if (isName) {
+        await loadWorkspace();
+        showToast("Adın güncellendi.");
+      }
+    } catch (e) {
+      showToast(e.message);
+      button.disabled = false;
+    }
+    return;
+  }
   if (event.target.id !== "house-form") return;
   event.preventDefault();
   const form = new FormData(event.target),
@@ -1517,6 +1745,9 @@ document.addEventListener("submit", async (event) => {
     showToast(e.message);
     button.disabled = false;
   }
+});
+document.addEventListener("click", (event) => {
+  if (event.target.closest("#profile-email-back")) openProfileEdit();
 });
 function selectSetupChoice(mode) {
   if (setupBusy) return;

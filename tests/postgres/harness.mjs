@@ -10,7 +10,7 @@ export async function createDatabase() {
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(await read("./fixtures/initial.sql"));
   await db.exec(
-    `CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE SCHEMA extensions; CREATE EXTENSION pgcrypto WITH SCHEMA extensions;`,
+    `CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN; CREATE SCHEMA extensions; CREATE EXTENSION pgcrypto WITH SCHEMA extensions;`,
   );
   await db.exec(await read("../../supabase/bootstrap/upgrade-existing-supabase.sql"));
   await db.exec(`
@@ -32,7 +32,11 @@ export async function createDatabase() {
   for (const file of [
     "20261117173936_free_private_household.sql",
     "20261119184738_profile_house_onboarding.sql",
-    "20261201120000_expense_management_and_account_deletion.sql",
+    "20261201201947_expense_management_and_account_deletion.sql",
+    "20261204115405_android_push_notifications.sql",
+    "20261204170911_profile_settings.sql",
+    "20261208225048_homeledger_issue_28_fixes.sql",
+    "20261208230739_preserve_house_onboarding_draft.sql",
   ])
     await db.exec(await read("../../supabase/migrations/" + file));
   const as = async (i) => {

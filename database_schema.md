@@ -1,110 +1,49 @@
-# 🗄️ SoftHome - Veritabanı Mimarisi & Şema Dokümantasyonu
+# HomeLedger veritabanı şeması
 
-> **Not:** Bu belge özgün tasarım taslağıdır. Etkin Supabase şeması `Users`, `Households`, `Expenses`, `ExpenseParticipants`, `Payments`, `HouseholdActivities` ve `NotificationReadStates` tablolarını (PascalCase, `integer` kimlik) kullanır; gerçek tanım için `supabase/migrations/` ve `supabase/bootstrap/` dosyalarına bakın.
+## Gerçek kaynak
 
-Veritabanı Motoru: **PostgreSQL** (ACID uyumlu, hassas finansal veri ve ilişkisel modelleme).
+Canlı Supabase yapısının tek kaynak dizini [`supabase/migrations/`](supabase/migrations/) klasörüdür. Migration'lar sırayla uygulanır. [`supabase/bootstrap/upgrade-existing-supabase.sql`](supabase/bootstrap/upgrade-existing-supabase.sql) eski .NET kurulumundaki mevcut veriyi kaybetmeden Supabase'e taşımak için tek seferlik uyarlama betiğidir; yeni değişikliklerin yerine kullanılmaz.
 
----
+Kökteki [`schema.sql`](schema.sql) eski ve uyumsuz lowercase taslağın yanlışlıkla çalıştırılmasını önleyen açıklama dosyasıdır; tablo oluşturmaz.
 
-## 📌 Varlık-İlişki Modeli (Entity Overview)
+## Aktif uygulama tabloları
 
-```
-[users] 1 ──── N [house_members] N ──── 1 [houses]
-  │                                           │
-  │ (ödeyen)                                  │
-  ▼                                           ▼
-[expenses] 1 ──── N [expense_splits] N ──── 1 [users] (borçlanan)
-  │
-  ▼
-[categories]
+Uygulamanın kullandığı tablolar `public` şemasında ve PascalCase adlarıyla bulunur. Kimlikler `integer` tipindedir.
 
-[settlements] (Kullanıcılar arası doğrudan borç kapatma transferleri)
-```
+| Tablo | Kullanım |
+|---|---|
+| `Users` | Supabase Auth kullanıcısına bağlı profil, doğrulanmış e-posta ve `HouseholdId`. Parolalar Supabase Auth'ta tutulur; eski `PasswordHash` uygulama girişinde kullanılmaz. |
+| `Households` | Ev adı, yönetici, iki basamaklı aylık bütçe ve süreli davet kodu özeti. |
+| `Expenses` | Harcama başlığı, ödeyen, oluşturan, kategori, ev, tarih ve fatura metadata'sı. |
+| `ExpenseParticipants` | Harcama başına kullanıcı ve iki basamaklı borç payı. |
+| `Payments` | Ev içi hesap kapatma kaydı; tutar `Cents bigint` olarak tutulur. Para transferi yapmaz. |
+| `HouseholdActivities` | Ortak evde yapılan işlemlerin etkinlik kaydı. |
+| `NotificationReadStates` | Her üyenin ev etkinliklerinde okuduğu son kayıt. |
 
----
+`public` içinde küçük harfli `users`, `houses`, `expenses`, `expense_splits`, `settlements` ve `categories` gibi eski tablolar da bulunabilir. Bunlar mevcut istemci uygulamanın şeması değildir; doğrudan istemci erişimleri RLS ile kapalıdır. Yeni özellikler için paralel tablo açmadan önce migration'lar ve mevcut veritabanı incelenmelidir.
 
-## 📋 Tablo Tanımları
+## Erişim ve ev izolasyonu
 
-### 1. `users` (Kullanıcılar)
-| Kolon | Veri Tipi | Kısıtlama | Açıklama |
-|---|---|---|---|
-| `id` | UUID | PRIMARY KEY | Benzersiz kullanıcı kimliği |
-| `full_name` | VARCHAR(100) | NOT NULL | Ad Soyad |
-| `email` | VARCHAR(255) | UNIQUE, NOT NULL | Giriş e-postası |
-| `password_hash` | VARCHAR(255) | NOT NULL | Şifrelenmiş parola (bcrypt/argon2) |
-| `phone` | VARCHAR(20) | NULL | Telefon numarası |
-| `avatar_url` | TEXT | NULL | Profil görseli bağlantısı |
-| `created_at` | TIMESTAMPTZ | DEFAULT NOW() | Kayıt tarihi |
+Canlı projede uygulama tablolarının hepsinde RLS etkindir. `softhome_server_only` adlı restrictive politika istemci rollerine (`anon`/`authenticated`) doğrudan satır erişimini `false` ile reddeder. Bu nedenle uygulama, tablolara doğrudan Supabase sorgusu göndermez; `public.softhome_*` RPC uçlarını çağırır.
 
----
+Uygulama veri RPC sarmalayıcıları `SECURITY INVOKER` kullanır. Yetkili işlemler `softhome_private` fonksiyonlarında yürütülür; her işlem mevcut Auth kullanıcısını ve canlı oturumu `softhome_private.actor()` / `identity()` ile yeniden doğrular ve ev kimliğini sunucuda bulur. İstemciden gelen kullanıcı ya da ev kimliği yetki kanıtı sayılmaz. Harcamayı oluşturan kişi veya ev yöneticisi düzenleme/silme yapabilir; diğer tablolar ve hesaplaşmalar ilgili ev bağlamında doğrulanır. Push token listeleme/silme için `SECURITY DEFINER` olan iki özel RPC ise yalnızca `service_role` rolüne verilir. Doğrudan tablo okuma/yazma politikası açılmamalıdır.
 
-### 2. `houses` (Evler / Haneler)
-| Kolon | Veri Tipi | Kısıtlama | Açıklama |
-|---|---|---|---|
-| `id` | UUID | PRIMARY KEY | Ev kimliği |
-| `name` | VARCHAR(100) | NOT NULL | Ev adı (Örn: Güneş Apt. No:4) |
-| `invite_code` | VARCHAR(20) | UNIQUE, NOT NULL | Ev arkadaşı davet kodu |
-| `currency` | VARCHAR(10) | DEFAULT 'TRY' | Para birimi (TRY, USD, EUR) |
-| `created_by` | UUID | FK -> users(id) | Evi oluşturan kullanıcı |
-| `created_at` | TIMESTAMPTZ | DEFAULT NOW() | Oluşturulma tarihi |
+Bu tasarımda RLS'nin rolü istemcinin tablo erişimini tamamen kapatmaktır; üyeye göre okuma, doğrulanmış ve evle sınırlandırılmış RPC'lerde yapılır. PostgreSQL tablo sahibi ve `service_role` RLS'yi aşabilir; bu roller yalnızca güvenilir veritabanı fonksiyonlarında veya sunucu ortamında kullanılmalıdır.
 
----
+## Para hassasiyeti
 
-### 3. `house_members` (Ev Arkadaşları / Üyelikler)
-| Kolon | Veri Tipi | Kısıtlama | Açıklama |
-|---|---|---|---|
-| `id` | UUID | PRIMARY KEY | Kayıt kimliği |
-| `house_id` | UUID | FK -> houses(id) | İlgili ev |
-| `user_id` | UUID | FK -> users(id) | İlgili üye |
-| `role` | VARCHAR(20) | admin / member | Ev içi rol |
-| `joined_at` | TIMESTAMPTZ | DEFAULT NOW() | Katılma tarihi |
+- Harcama toplamı `Expenses.TotalAmount numeric(12,2)`, ev bütçesi `Households.MonthlyBudget numeric(12,2)` ve kişi payı `ExpenseParticipants.OwedAmount numeric(12,2)` biçimindedir. Bunlar `float` değildir.
+- İstemci API'si bu tutarları tam sayı kuruşla taşır. Paylaştırma kuruşlar üzerinden tamsayı bölme ve kalan kuruşları üyelere birer birer verme yöntemiyle yapılır; sonra `numeric(12,2)` alana çevrilir.
+- Ödeme `Payments.Cents bigint` olarak saklanır. Yinelenen ödeme isteği `RequestId` ile engellenir.
 
----
+## Fatura fotoğrafları ve sunucu anahtarı
 
-### 4. `categories` (Harcama Kategorileri)
-| Kolon | Veri Tipi | Kısıtlama | Açıklama |
-|---|---|---|---|
-| `id` | UUID | PRIMARY KEY | Kategori kimliği |
-| `house_id` | UUID | FK -> houses(id), NULL | Eve özel veya sistem geneli kategori |
-| `name` | VARCHAR(50) | NOT NULL | Kategori adı (Market, Fatura, Kira vb.) |
-| `icon` | VARCHAR(50) | NULL | Kategori ikonu |
+`softhome-receipts` Storage bucket'ı `public=false`, izin verilen görsel türleri JPEG/PNG/WebP ve üst sınırı 1 MiB olacak şekilde yapılandırılmıştır. `storage.objects` SELECT politikası bucket adını ve klasörün ilk bölümündeki ev kimliğini doğrular; istemcinin keyfi yükleme/silme politikası yoktur. Yükleme, indirme, değiştirme ve silme `softhome-receipts` Edge Function'ından geçer. Function kullanıcı token'ını Auth ile doğrular; fotoğraf işleminin iznini veritabanındaki yetkili RPC belirler. İstemcideki imzalı görüntü bağlantıları kısa ömürlüdür.
 
----
+Service-role/secret anahtarlar Edge Function ortamından okunur ve web/Android dosyalarına eklenmez. `frontend/js/backend-config.js` içindeki publishable anahtar istemci anahtarıdır; tek başına tablo politikalarını aşmaz.
 
-### 5. `expenses` (Harcamalar)
-| Kolon | Veri Tipi | Kısıtlama | Açıklama |
-|---|---|---|---|
-| `id` | UUID | PRIMARY KEY | Harcama kimliği |
-| `house_id` | UUID | FK -> houses(id) | Harcamanın yapıldığı ev |
-| `payer_id` | UUID | FK -> users(id) | Ücreti peşin ödeyen kişi |
-| `category_id` | UUID | FK -> categories(id) | Harcama kategorisi |
-| `title` | VARCHAR(150) | NOT NULL | Harcama başlığı |
-| `amount` | DECIMAL(12, 2) | > 0 | Toplam ödenen tutar |
-| `receipt_url` | TEXT | NULL | Fiş / Fatura görsel bağlantısı |
-| `note` | TEXT | NULL | Açıklama / Not |
-| `expense_date` | DATE | DEFAULT CURRENT_DATE | Harcama tarihi |
+## Android WebView
 
----
+Android, yerel `WebViewAssetLoader` kökenini veya ayrıca yapılandırılmış HTTPS kökenini içeride tutar; diğer HTTPS bağlantıları sistem tarayıcısında açılır. JavaScript, yerel web uygulamasının çalışması için açıktır; dosya sistemi erişimi kapalıdır. Kamera/galeri aktarımı Android seçicileri ve sınırlandırılmış `FileProvider` üzerinden yürür. Cleartext trafik ve Android yedeklemesi kapalıdır. Release derlemesinde küçültme açık ve `@JavascriptInterface` metotları ProGuard tarafından korunur. `debuggable` Android Gradle tarafından yapı türüne göre belirlenir: debug derlemesi hata ayıklanabilir, release derlemesi değildir.
 
-### 6. `expense_splits` (Borç Paylaşımları)
-| Kolon | Veri Tipi | Kısıtlama | Açıklama |
-|---|---|---|---|
-| `id` | UUID | PRIMARY KEY | Bölüşüm kimliği |
-| `expense_id` | UUID | FK -> expenses(id) | İlgili harcama |
-| `user_id` | UUID | FK -> users(id) | Borçlanan ev arkadaşı |
-| `share_amount` | DECIMAL(12, 2) | >= 0 | Bu kişinin payına düşen borç tutarı |
-| `is_settled` | BOOLEAN | DEFAULT FALSE | Bu pay ödendi mi? |
-| `settled_at` | TIMESTAMPTZ | NULL | Ödenme tarihi |
-
----
-
-### 7. `settlements` (Hesaplaşmalar / Borç Kapatma)
-| Kolon | Veri Tipi | Kısıtlama | Açıklama |
-|---|---|---|---|
-| `id` | UUID | PRIMARY KEY | Transfer kimliği |
-| `house_id` | UUID | FK -> houses(id) | İlgili ev |
-| `payer_id` | UUID | FK -> users(id) | Parayı gönderen (borçlu) |
-| `receiver_id` | UUID | FK -> users(id) | Parayı alan (alacaklı) |
-| `amount` | DECIMAL(12, 2) | > 0 | Transfer edilen tutar |
-| `proof_url` | TEXT | NULL | Dekont / transfer kanıtı |
-| `settled_at` | TIMESTAMPTZ | DEFAULT NOW() | İşlem zamanı |
+WebView yerel köken ve RLS doğrulamaları kaynak kod incelemesi ile kontrol edilmiştir. Üretim güvenliğini kesinleştirmek için imzalı release APK üzerinde gerçek cihaz kabul testi ayrıca yapılmalıdır.

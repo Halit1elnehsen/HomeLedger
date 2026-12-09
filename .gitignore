@@ -72,3 +72,9 @@ legacy/backend/SoftHome.Api/data/
 *.keystore
 android/keystore.properties
 signing-backup*/
+android/app/google-services.json
+mobile/.dart_tool/
+mobile/.flutter-plugins-dependencies
+mobile/android/local.properties
+mobile/android/.gradle/
+mobile/android/app/google-services.json
