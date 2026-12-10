@@ -1,3 +1,9 @@
+HomeLedger 1.9.2
+
+- Giriş ve kayıt ekranına telefonda görünür, uygulama içine gömülü oturma odası görseli eklendi.
+- Supabase çalışma alanı isteği 20 saniye içinde yanıt vermezse sonsuz yükleme yerine yeniden bağlanma ekranı gösterilir.
+- Aynı e-posta ile yeniden kayıt denendiğinde kodun kesin gönderildiğini söylemeyen, giriş ve parola yenileme yolunu açıklayan metin gösterilir.
+
 HomeLedger 1.9.1
 
 - Bildirim izni daha önce verilmemişse, ev kurma veya davet koduyla katılma başarıyla tamamlandıktan sonra açıklamalı ve tek seferlik olarak sorulur.

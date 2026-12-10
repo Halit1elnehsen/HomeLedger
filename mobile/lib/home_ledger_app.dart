@@ -119,7 +119,9 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
       if (!silent && _workspace == null) _starting = true;
     });
     try {
-      final result = _asMap(await _client.rpc('softhome_workspace'));
+      final result = _asMap(await _client
+          .rpc('softhome_workspace')
+          .timeout(const Duration(seconds: 20)));
       if (!mounted) return;
       setState(() {
         _workspace = result;
@@ -499,8 +501,11 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
   }
 
   String _friendly(Object error) {
-    if (error is SocketException || error is TimeoutException) {
+    if (error is SocketException) {
       return 'İnternet bağlantısı yok. Bağlanınca yeniden dene.';
+    }
+    if (error is TimeoutException) {
+      return 'Sunucudan zamanında yanıt alınamadı. Bağlantını kontrol edip yeniden dene.';
     }
     if (error is AuthException || error is PostgrestException || error is FunctionException) {
       return error is FunctionException
@@ -1206,7 +1211,9 @@ class _AuthScreenState extends State<AuthScreen> {
           } else {
             setState(() {
               _mode = _AuthMode.verify;
-              _message = 'E-postana gönderilen 6 haneli kodu yaz.';
+              _message = 'Yeni bir hesap oluşturulabiliyorsa 6 haneli kod gönderilir. '
+                  'Bu adresle daha önce hesap açtıysan giriş ekranına dön veya '
+                  '“Şifremi unuttum” seçeneğini kullan.';
             });
           }
           break;
@@ -1281,6 +1288,20 @@ class _AuthScreenState extends State<AuthScreen> {
                 IconButton(onPressed: () => widget.onTheme(!widget.dark), tooltip: 'Tema değiştir', icon: Icon(widget.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined)),
               ]),
               const SizedBox(height: 32),
+              if (_mode == _AuthMode.login || _mode == _AuthMode.register) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: AspectRatio(
+                    aspectRatio: 2.25,
+                    child: Image.asset(
+                      'assets/auth-living-room.webp',
+                      fit: BoxFit.cover,
+                      excludeFromSemantics: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
               Text('ORTAK EV, ORTAK DÜZEN', style: TextStyle(color: orange.withValues(alpha: .95), letterSpacing: 2.5, fontWeight: FontWeight.w700)),
               const SizedBox(height: 10),
               Text(_title, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontFamily: 'serif', fontWeight: FontWeight.w700, height: 1.1)),
