@@ -10,6 +10,11 @@ Supabase Dashboard → Authentication → Providers → Email bölümündeki **C
 - Açıkken kayıt sonrası uygulama 6 haneli e-posta kodunu ister.
 - Kapalıyken Supabase doğrudan oturum döndürür ve uygulama girişe devam eder.
 
+Mevcut hesabın e-posta adresiyle yeniden kayıt denenirse Supabase, hesap varlığını
+ifşa etmemek için doğrulama e-postası göndermeden yanıltılmış bir kullanıcı yanıtı
+döndürebilir. Böyle bir durumda yeni kayıt kodu beklemek yerine giriş ekranına dön;
+şifreyi hatırlamıyorsan **Şifremi unuttum** akışını kullan.
+
 Kodla kayıt kullanılacaksa **Email OTP length** değerini `6` yap. Kodun geçerlilik süresini de aynı Auth ayarlarından belirle.
 
 ## E-posta şablonları
