@@ -1,3 +1,9 @@
+HomeLedger 1.9.1
+
+- Bildirim izni daha önce verilmemişse, ev kurma veya davet koduyla katılma başarıyla tamamlandıktan sonra açıklamalı ve tek seferlik olarak sorulur.
+- Kullanıcı ertelediğinde ana ekrana geçiş engellenmez; Android'in sistem izin penceresi yalnızca kullanıcı bildirimleri açmayı seçtiğinde gösterilir.
+- Profil ekranındaki pasif bildirim satırı kaldırıldı.
+
 HomeLedger 1.9.0
 
 - Android arayüzü aynı Supabase hesabı ve ev verilerini kullanan Flutter/Dart istemcisine taşındı; eski Android WebView kaynakları geri dönüş için tutuldu.

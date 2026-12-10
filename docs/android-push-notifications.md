@@ -100,7 +100,7 @@ that same home. Receipt photos and email addresses are never included.
    npx supabase functions deploy softhome-receipts
    ```
 
-10. Build and install the Flutter Android APK. On first signed-in use, choose **Bildirimleri aç** and allow notifications in Android. Each housemate does this on their own phone. Later, change the choice from **Profil → Telefon bildirimleri**.
+10. Build and install the Flutter Android APK. After a user creates a home or joins one with an invite code, HomeLedger shows a one-time explanation if notifications are not already allowed. Android's notification permission appears only if the user chooses **Bildirimleri aç**. Choosing **Şimdi değil** does not block the app. Each housemate enables notifications on their own phone; a declined permission can later be changed in Android's app notification settings.
 
 ## What to expect
 

@@ -53,8 +53,9 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
   bool _loading = false;
   bool _offline = false;
   bool _pushReady = false;
-  bool _pushPrompted = false;
   static const _pushTokenStorageKey = 'homeledger-fcm-token';
+  static const _notificationOnboardingPromptKey =
+      'homeledger_notification_onboarding_prompted';
   String? _deviceToken;
   String? _channelTopic;
   String _loadError = '';
@@ -174,13 +175,33 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
     _refreshTimer = null;
   }
 
-  Future<void> _registerPushToken() async {
-    if (!widget.firebaseAvailable || _pushReady || _pushPrompted || _client.auth.currentSession == null) return;
-    _pushPrompted = true;
+  Future<void> _registerPushToken({bool requestPermission = false}) async {
+    if (!widget.firebaseAvailable ||
+        _pushReady ||
+        _client.auth.currentSession == null) {
+      return;
+    }
     try {
       final messaging = FirebaseMessaging.instance;
-      // Recover the registered device token before permission checks so a
-      // previously registered token can still be removed after a restart.
+      var authorizationStatus =
+          (await messaging.getNotificationSettings()).authorizationStatus;
+      if (authorizationStatus == AuthorizationStatus.denied) {
+        await _unregisterPushToken();
+        return;
+      }
+      if (authorizationStatus != AuthorizationStatus.authorized &&
+          authorizationStatus != AuthorizationStatus.provisional) {
+        if (!requestPermission) {
+          return;
+        }
+        authorizationStatus =
+            (await messaging.requestPermission()).authorizationStatus;
+      }
+      if (authorizationStatus != AuthorizationStatus.authorized &&
+          authorizationStatus != AuthorizationStatus.provisional) {
+        return;
+      }
+      // Recover the registered device token after permission is available.
       // ignore: deprecated_member_use
       _deviceToken = await messaging.getToken() ??
           await _pushTokenStorage.read(key: _pushTokenStorageKey);
@@ -189,11 +210,6 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
           key: _pushTokenStorageKey,
           value: _deviceToken,
         );
-      }
-      final permission = await messaging.requestPermission();
-      if (permission.authorizationStatus == AuthorizationStatus.denied) {
-        await _unregisterPushToken(resetPrompt: false);
-        return;
       }
       if (_deviceToken == null) {
         // ignore: deprecated_member_use
@@ -246,7 +262,7 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
     }
   }
 
-  Future<void> _unregisterPushToken({bool resetPrompt = true}) async {
+  Future<void> _unregisterPushToken() async {
     await _tokenRefreshSubscription?.cancel();
     _tokenRefreshSubscription = null;
     String? token = _deviceToken;
@@ -272,7 +288,6 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
       }
     }
     _pushReady = false;
-    if (resetPrompt) _pushPrompted = false;
   }
 
   Future<void> _loadNotifications({bool silent = false}) async {
@@ -608,6 +623,84 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
       await _loadWorkspace(silent: true);
     } catch (error) {
       if (mounted) _toast(_friendly(error));
+      return;
+    }
+
+    final household = _asMap(_workspace?['household']);
+    if (household['setupComplete'] != false && household['name'] != null) {
+      await _promptForNotificationsAfterSetup();
+    }
+  }
+
+  Future<void> _promptForNotificationsAfterSetup() async {
+    if (!widget.firebaseAvailable || !mounted) {
+      return;
+    }
+
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      if (preferences.getBool(_notificationOnboardingPromptKey) == true) {
+        return;
+      }
+
+      final messaging = FirebaseMessaging.instance;
+      final authorizationStatus =
+          (await messaging.getNotificationSettings()).authorizationStatus;
+      if (authorizationStatus == AuthorizationStatus.authorized ||
+          authorizationStatus == AuthorizationStatus.provisional) {
+        await preferences.setBool(_notificationOnboardingPromptKey, true);
+        return;
+      }
+
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) {
+        return;
+      }
+
+      final enableNotifications = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          icon: Container(
+            width: 54,
+            height: 54,
+            decoration:
+                const BoxDecoration(color: orange, shape: BoxShape.circle),
+            child: const Icon(Icons.notifications_active_rounded, color: ink),
+          ),
+          title: const Text('Evinden haberdar ol'),
+          content: const Text(
+            'Ev arkadaşların ortak eve yeni bir harcama eklediğinde sana '
+            'bildirim gönderelim. Devam edersen Android izin penceresi açılacak.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Şimdi değil'),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              icon: const Icon(Icons.notifications_outlined),
+              label: const Text('Bildirimleri aç'),
+            ),
+          ],
+        ),
+      );
+
+      await preferences.setBool(_notificationOnboardingPromptKey, true);
+      if (!mounted || enableNotifications != true) {
+        return;
+      }
+
+      await _registerPushToken(requestPermission: true);
+      final updatedStatus =
+          (await messaging.getNotificationSettings()).authorizationStatus;
+      if (updatedStatus == AuthorizationStatus.denied && mounted) {
+        _toast(
+          'İzin verilmedi. Bildirimleri daha sonra Android ayarlarından açabilirsin.',
+        );
+      }
+    } catch (_) {
+      // Notification setup is optional and must not undo successful onboarding.
     }
   }
 
@@ -619,7 +712,6 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
       ProfileScreen(
         workspace: _workspace!,
         dark: _themeMode == ThemeMode.dark,
-        pushAvailable: widget.firebaseAvailable,
         onTheme: _setTheme,
         onName: _changeName,
         onEmail: _changeEmail,
@@ -1758,10 +1850,9 @@ class _AmountLabel extends StatelessWidget {
 }
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({required this.workspace, required this.dark, required this.pushAvailable, required this.onTheme, required this.onName, required this.onEmail, required this.onHouse, required this.onInvite, required this.onLogout, required this.onDelete, super.key});
+  const ProfileScreen({required this.workspace, required this.dark, required this.onTheme, required this.onName, required this.onEmail, required this.onHouse, required this.onInvite, required this.onLogout, required this.onDelete, super.key});
   final Map<String, dynamic> workspace;
   final bool dark;
-  final bool pushAvailable;
   final ValueChanged<bool> onTheme;
   final VoidCallback onName;
   final VoidCallback onEmail;
@@ -1795,8 +1886,6 @@ class ProfileScreen extends StatelessWidget {
       const SizedBox(height: 12),
       Card(child: Column(children: [
         SwitchListTile(value: dark, onChanged: onTheme, secondary: Icon(dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined), title: const Text('Koyu tema'), subtitle: const Text('Görünümü bu cihazda değiştir')),
-        const Divider(height: 1, indent: 16, endIndent: 16),
-        ListTile(leading: const Icon(Icons.notifications_active_outlined), title: const Text('Bildirimler'), subtitle: Text(pushAvailable ? 'Android bildirimleri kullanılabilir' : 'Cihaz bildirimleri henüz ayarlanmadı')),
       ])),
       const SizedBox(height: 14),
       OutlinedButton.icon(onPressed: onLogout, icon: const Icon(Icons.logout_rounded), label: const Text('Çıkış yap')),
