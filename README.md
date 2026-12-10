@@ -8,6 +8,8 @@
 
 Krem, kahve ve turuncu renkler ürünün ortak görsel dilini oluşturur. Ev özeti ortak toplamı, kişisel bakiye ise yalnızca oturum açan kişinin payını gösterir.
 
+[HomeLedger web uygulamasını aç](https://halit1elnehsen.github.io/HomeLedger/) — sayfa telefona veya bilgisayara PWA olarak kurulabilir.
+
 ## Özellikler
 
 - E-posta ile kayıt ve giriş; doğrulama açıksa 6 haneli kod.
