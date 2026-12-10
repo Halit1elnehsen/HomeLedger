@@ -18,8 +18,15 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: |
+            frontend/package-lock.json
+            tests/frontend/package-lock.json
+            tests/postgres/package-lock.json
       - run: npm ci --prefix frontend
+      - run: npm ci --prefix tests/frontend
+      - run: npm ci --prefix tests/postgres
+      - run: npm test --prefix tests/frontend
+      - run: npm test --prefix tests/postgres
       - name: Check app shell cache matches Android version
         run: |
           python - <<'PYTHON'
