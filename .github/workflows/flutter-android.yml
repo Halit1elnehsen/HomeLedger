@@ -24,5 +24,7 @@ jobs:
         working-directory: mobile
       - run: flutter analyze
         working-directory: mobile
+      - run: flutter test
+        working-directory: mobile
       - run: flutter build apk --debug
         working-directory: mobile

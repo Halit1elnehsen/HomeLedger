@@ -1,3 +1,9 @@
+HomeLedger 1.9.3
+
+- Profil, ev ayarları, davet, bildirimler ve harcama pencerelerinin açılmama sorunu düzeltildi.
+- İşlem hata mesajları uygulamanın bildirim alanında gösterilir.
+- Görsel arayüzde tasarım değişikliği yapılmadı.
+
 HomeLedger 1.9.2
 
 - Giriş ve kayıt ekranına telefonda görünür, uygulama içine gömülü oturma odası görseli eklendi.
