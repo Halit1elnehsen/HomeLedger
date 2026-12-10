@@ -30,7 +30,7 @@ Debug APK `mobile/build/app/outputs/flutter-apk/app-debug.apk` konumundadır. Da
 
 ## İmzalı release
 
-Release workflow'u **Actions → Signed Android release** içinden elle başlatılır. Etiket, `mobile/pubspec.yaml` sürümüyle eşleşmelidir (ör. `1.9.0+16` için `v1.9.0`). Workflow Flutter release APK'sını üretir, imzayı doğrular ve `HomeLedger.apk` olarak GitHub Release'e ekler. Canlı Supabase migration'ı bu workflow tarafından uygulanmaz.
+Release workflow'u **Actions → Signed Android release** içinden elle başlatılır. Etiket, `mobile/pubspec.yaml` sürümüyle eşleşmelidir (ör. `1.9.1+17` için `v1.9.1`). Workflow Flutter release APK'sını üretir, imzayı doğrular ve `HomeLedger.apk` olarak GitHub Release'e ekler. Canlı Supabase migration'ı bu workflow tarafından uygulanmaz.
 
 Yayınlanan APK'lar [HomeLedger Releases](https://github.com/Halit1elnehsen/HomeLedger/releases) sayfasındadır. APK Git kaynak ağacına eklenmez.
 
