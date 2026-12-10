@@ -14,6 +14,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'app_navigation.dart';
 import 'app_config.dart';
 
 const Color ink = Color(0xFF38251D);
@@ -39,6 +40,9 @@ class HomeLedgerApp extends StatefulWidget {
 
 class _HomeLedgerAppState extends State<HomeLedgerApp> {
   SupabaseClient get _client => Supabase.instance.client;
+  final AppNavigation _navigation = AppNavigation();
+  BuildContext? get _routeContext => _navigation.routeContext;
+
   ThemeMode _themeMode = ThemeMode.light;
   Map<String, dynamic>? _workspace;
   Map<String, dynamic>? _notifications;
@@ -303,11 +307,12 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
 
   Future<void> _openNotifications() async {
     await _loadNotifications();
-    if (!mounted || _notifications == null) return;
+    final routeContext = _routeContext;
+    if (!mounted || routeContext == null || !routeContext.mounted || _notifications == null) return;
     final items = _asList(_notifications!['items']).map(_asMap).toList();
     final throughId = _toInt(_notifications!['latestId']);
     await showModalBottomSheet<void>(
-      context: context,
+      context: routeContext,
       isScrollControlled: true,
       backgroundColor: _surface,
       builder: (sheetContext) => SafeArea(
@@ -468,8 +473,10 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
   }
 
   Future<bool> _confirm(String title, String message, {bool destructive = false}) async {
+    final routeContext = _routeContext;
+    if (routeContext == null) return false;
     return await showDialog<bool>(
-          context: context,
+          context: routeContext,
           builder: (dialogContext) => AlertDialog(
             title: Text(title),
             content: Text(message),
@@ -495,7 +502,7 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
 
   void _toast(String message) {
     if (!mounted) return;
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    final messenger = _navigation.messengerKey.currentState;
     messenger?.hideCurrentSnackBar();
     messenger?.showSnackBar(SnackBar(content: Text(message)));
   }
@@ -533,6 +540,8 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
     return MaterialApp(
       title: 'HomeLedger',
       debugShowCheckedModeBanner: false,
+      navigatorKey: _navigation.navigatorKey,
+      scaffoldMessengerKey: _navigation.messengerKey,
       themeMode: _themeMode,
       theme: _theme(ColorScheme.fromSeed(seedColor: orange, brightness: Brightness.light, surface: cream, primary: ink, secondary: orange), false),
       darkTheme: _theme(ColorScheme.fromSeed(seedColor: orange, brightness: Brightness.dark, surface: const Color(0xFF211A16), primary: const Color(0xFFF4A454), secondary: orange), true),
@@ -658,12 +667,13 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
       }
 
       await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) {
+      final routeContext = _routeContext;
+      if (!mounted || routeContext == null || !routeContext.mounted) {
         return;
       }
 
       final enableNotifications = await showDialog<bool>(
-        context: context,
+        context: routeContext,
         builder: (dialogContext) => AlertDialog(
           icon: Container(
             width: 54,
@@ -797,10 +807,12 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
   }
 
   Future<void> _openExpense([Map<String, dynamic>? expense]) async {
+    final routeContext = _routeContext;
+    if (routeContext == null) return;
     final members = _members(_workspace!);
     final meId = _toInt(_asMap(_workspace!['me'])['id']);
     final result = await showDialog<ExpenseDraft>(
-      context: context,
+      context: routeContext,
       builder: (_) => ExpenseEditor(
         members: members,
         currentUserId: meId,
@@ -821,16 +833,17 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
         receiptUrl = await _client.storage.from('softhome-receipts').createSignedUrl(receiptPath, 300);
       } catch (_) {}
     }
-    if (!mounted) return;
+    final routeContext = _routeContext;
+    if (!mounted || routeContext == null || !routeContext.mounted) return;
     await showModalBottomSheet<void>(
-      context: context,
+      context: routeContext,
       isScrollControlled: true,
       backgroundColor: _surface,
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${expense['name'] ?? 'Harcama'}', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            Text('${expense['name'] ?? 'Harcama'}', style: Theme.of(sheetContext).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             Text(_money(_toInt(expense['cents'])), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: orange)),
             const SizedBox(height: 12),
@@ -879,10 +892,12 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
   }
 
   Future<void> _changeName() async {
+    final routeContext = _routeContext;
+    if (routeContext == null) return;
     final current = '${_asMap(_workspace!['me'])['name'] ?? ''}';
     final controller = TextEditingController(text: current);
     final name = await showDialog<String>(
-      context: context,
+      context: routeContext,
       builder: (context) => AlertDialog(
         title: const Text('Adını düzenle'),
         content: TextField(controller: controller, maxLength: 80, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Ad soyad')),
@@ -901,6 +916,8 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
   }
 
   Future<void> _changeEmail() async {
+    final routeContext = _routeContext;
+    if (routeContext == null) return;
     final current = _client.auth.currentUser?.email ?? '';
     final emailController = TextEditingController();
     final codeController = TextEditingController();
@@ -909,7 +926,7 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
     var message = '';
     var messageIsError = false;
     final verified = await showDialog<bool>(
-      context: context,
+      context: routeContext,
       barrierDismissible: false,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) {
@@ -1015,11 +1032,13 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
   }
 
   Future<void> _editHouse() async {
+    final routeContext = _routeContext;
+    if (routeContext == null) return;
     final household = _asMap(_workspace!['household']);
     final nameController = TextEditingController(text: '${household['name'] ?? ''}');
     final budgetController = TextEditingController(text: (_toInt(household['budgetCents']) / 100).toStringAsFixed(0));
     final result = await showDialog<List<String>>(
-      context: context,
+      context: routeContext,
       builder: (context) => AlertDialog(
         title: const Text('Ev ayarları'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1044,12 +1063,14 @@ class _HomeLedgerAppState extends State<HomeLedgerApp> {
   }
 
   Future<void> _createInvite() async {
+    final routeContext = _routeContext;
+    if (routeContext == null) return;
     try {
       final invite = _asMap(await _client.rpc('softhome_invite'));
-      if (!mounted) return;
+      if (!mounted || !routeContext.mounted) return;
       final code = '${invite['code'] ?? ''}';
       await showDialog<void>(
-        context: context,
+        context: routeContext,
         builder: (context) => AlertDialog(
           title: const Text('Ev davet kodu'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
